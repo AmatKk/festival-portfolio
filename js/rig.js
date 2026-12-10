@@ -312,7 +312,15 @@ export function createRig(camera, dom) {
         if (over !== hovered) setHover(over);
         if (over) { st.yawT = st.yaw; st.pitchT = st.pitch; }
         // myš sa berie až keď sa upokojí (rýchle švihnutia sa ignorujú)
-        else if (M.active && performance.now() >= M.hold) { st.yawT = shape(M.x); st.pitchT = shape(M.y); }
+        else if (M.active && performance.now() >= M.hold) {
+          const want = shape(M.x);
+          // na tej istej polovici obrazovky sa kamera nevracia – na opačnú stranu sa otočí,
+          // až keď kurzor prejde cez stred stránky
+          const side = Math.sign(st.yawT);
+          const holdSide = (C.mouseHoldSide ?? true) && side !== 0 && Math.sign(M.x) === side && Math.abs(want) < Math.abs(st.yawT);
+          if (!holdSide) st.yawT = want;
+          st.pitchT = shape(M.y);
+        }
         const ts = C.turnSmooth ?? 1.6, turn = C.maxTurnSpeed ?? 16;
         follow(st, 'yaw', st.yawT, dt, ts, turn / C.maxYaw);
         follow(st, 'pitch', st.pitchT, dt, ts, (turn * 0.5) / Math.max(C.maxPitch, 1));

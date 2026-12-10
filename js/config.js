@@ -45,6 +45,7 @@ export const CONFIG = {
     maxYaw: 52, // stupne – koľko sa dá myšou otočiť k bočným stageom (stage sú pod 45°)
     maxPitch: 5,
     mouseDeadZone: 0.12, // stred obrazovky, kde sa myš neotáča (0..1)
+    mouseHoldSide: true, // na opačnú stranu sa kamera otočí, až keď kurzor prejde cez stred stránky
     turnSmooth: 1.6, // nižšie = pomalšie, plynulejšie otáčanie
     maxTurnSpeed: 16, // stupne/s – kamera sa nikdy neotočí rýchlejšie
     mouseFastSpeed: 2.2, // obrazovky/s – rýchlejší pohyb myši sa ignoruje

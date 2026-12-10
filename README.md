@@ -5,7 +5,7 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
 - **Úvod:** kolmý pohľad zhora (90°). „Vstúpiť“ alebo scroll spustí prelet nad davom až na koniec móla.
 - **Prechádzka:** scroll posúva kameru dozadu uličkou, myš otáča pohľad k bočným stageom (±52°). Na mobile vodorovný ťah otáča a zvislý posúva.
 - **Priblíženie práce:** klik (ťuk) na LED s prácou (bočné stage aj práce na hlavnom stagei) pomaly priletí pred obrazovku. Späť: Esc, klik, scroll alebo tlačidlo „späť“.
-- **Pokojná kamera:** otáčanie má strop 16°/s a pohyb uličkou 20 m/s. Veľmi rýchle pohyby myši sa ignorujú, kamera počká, kým myš zastane. Keď je kurzor nad LED s prácou, kamera zastane. Všetko sa ladí v `js/config.js` (`maxTurnSpeed`, `mouseFastSpeed`, `mouseSettle`, `maxMoveSpeed`, `focusFill`, `focusDuration`).
+- **Pokojná kamera:** otáčanie má strop 16°/s a pohyb uličkou 20 m/s. Veľmi rýchle pohyby myši sa ignorujú, kamera počká, kým myš zastane. Keď je kurzor nad LED s prácou, kamera zastane. Na opačnú stranu sa kamera otočí, až keď kurzor prejde cez stred stránky (`mouseHoldSide`). Všetko sa ladí v `js/config.js` (`maxTurnSpeed`, `mouseFastSpeed`, `mouseSettle`, `maxMoveSpeed`, `focusFill`, `focusDuration`).
 - **Hlavný stage „Kryštál“:** na LED paneloch sme my dvaja, skilly a dve práce.
 - **Bočné stage:** na každom je jedna práca.
 - **Nádvorie MMB:** reálny 3D sken a projekcia presne z miesta, odkiaľ sa reálne premietalo.
