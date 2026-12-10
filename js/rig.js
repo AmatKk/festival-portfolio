@@ -1,5 +1,6 @@
 // KAMERA: 1) kolmý pohľad zhora (90°)  2) prelet nad hlavami davu ku koncu móla  3) prechádzka:
-// scroll = kamera ide dozadu uličkou, myš = otočenie k bočným stageom, klik na LED s prácou = priblíženie.
+// scroll = kamera ide dozadu uličkou, myš = otočenie k bočným stageom, klik na LED s prácou = priblíženie
+// a otvorenie stránky projektu (project.js; udalosti festival:focus / festival:unfocus).
 // Pohyb je vždy pomalý a plynulý: rýchlosť otáčania aj posunu má strop (config.js) a veľmi rýchle
 // pohyby myši sa ignorujú – kamera počká, kým myš zastane, a až potom sa k nej pomaly otočí.
 // Ladenie cez URL: ?skip=1 (hneď prechádzka), ?p=0.4 (pozícia 0..1), ?yaw=-0.8&pitch=0.2 (−1..1), ?fly=0.5 (zmrazený prelet)
@@ -89,18 +90,11 @@ export function createRig(camera, dom) {
   const topBtn = document.getElementById('top');
   const help = document.getElementById('help');
   const tip = document.getElementById('tip');
-  const caption = document.getElementById('caption');
   const setUI = () => {
     document.body.dataset.mode = st.mode;
     intro?.classList.toggle('gone', st.mode !== 'intro');
     if (topBtn) topBtn.hidden = st.mode !== 'explore';
     if (help) help.hidden = st.mode !== 'explore';
-    const showCap = st.mode === 'toFocus' || st.mode === 'focus';
-    if (caption) {
-      caption.hidden = !showCap;
-      const w = CONTENT.works[st.focusId];
-      if (showCap && w) { caption.querySelector('b').textContent = w.title; caption.querySelector('span').textContent = w.sub ?? ''; }
-    }
     if (st.mode !== 'explore') setHover(null);
   };
 
@@ -175,8 +169,10 @@ export function createRig(camera, dom) {
     st.focusId = mesh.userData.work;
     const { pos, quat } = focusPose(mesh);
     st.mode = 'toFocus'; setUI();
-    if (instant) { camera.position.copy(pos); camera.quaternion.copy(quat); st.mode = 'focus'; setUI(); return; }
-    tween(pos, quat, () => { st.mode = 'focus'; setUI(); });
+    // po prílete sa otvorí stránka projektu (project.js)
+    const arrived = () => { st.mode = 'focus'; setUI(); window.dispatchEvent(new CustomEvent('festival:focus', { detail: { id: st.focusId } })); };
+    if (instant) { camera.position.copy(pos); camera.quaternion.copy(quat); arrived(); return; }
+    tween(pos, quat, arrived);
   }
   function unfocus() {
     if (st.mode !== 'focus' && st.mode !== 'toFocus') return;
@@ -186,6 +182,7 @@ export function createRig(camera, dom) {
     st.yawT = st.yaw; st.pitchT = st.pitch; st.yawV = st.pitchV = st.pV = 0;
     M.hold = performance.now() + (C.mouseSettle ?? 0.4) * 1000;
     st.mode = 'fromFocus'; setUI();
+    window.dispatchEvent(new CustomEvent('festival:unfocus'));
     tween(pos, quatLooking(pos, lk), () => { st.mode = 'explore'; setUI(); });
   }
 
@@ -202,13 +199,12 @@ export function createRig(camera, dom) {
   }
   document.getElementById('enter')?.addEventListener('click', enter);
   topBtn?.addEventListener('click', goTop);
-  document.getElementById('back')?.addEventListener('click', unfocus);
 
   // --- vstupy
   dom.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (st.mode === 'intro') { if (e.deltaY > 0) enter(); return; }
-    if (st.mode === 'focus' || st.mode === 'toFocus') { unfocus(); return; }
+    if (st.mode !== 'explore') return; // počas priblíženia scroll patrí stránke projektu
     if (st.mode !== 'explore') return;
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
     const step = C.wheelMaxStep ?? 120;
@@ -230,7 +226,7 @@ export function createRig(camera, dom) {
   });
   dom.addEventListener('click', (e) => {
     if (st.mode === 'focus') { unfocus(); return; }
-    if (st.mode === 'explore') focus(pick(e.clientX, e.clientY));
+    if (st.mode === 'explore') focus(pick(e.clientX, e.clientY) ?? hovered);
   });
   // dotyk: vodorovne = otáčanie, zvislo = pohyb uličkou, ťuk na LED = priblíženie
   let touch = null;

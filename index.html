@@ -29,7 +29,20 @@
 
 <p id="help" class="help" hidden>scroll = dozadu / dopredu · myš = rozhliadnutie · klik na obrazovku stageu = priblížiť</p>
 <div id="tip" class="tip" hidden></div>
-<div id="caption" class="caption" hidden><b></b><span></span><button id="back" type="button">← späť <kbd>Esc</kbd></button></div>
+<section id="project" class="project" hidden aria-label="Projekt">
+  <button class="pj-exit" type="button">✕ Späť na festival</button>
+  <div class="pj-scroll">
+    <div class="pj-hero"></div>
+    <article class="pj-body"></article>
+  </div>
+</section>
+<div id="lightbox" class="lightbox" hidden role="dialog" aria-label="Obrázok">
+  <button class="lb-x" type="button" aria-label="Zavrieť">✕</button>
+  <button class="lb-prev" type="button" aria-label="Predchádzajúci">←</button>
+  <img alt="">
+  <button class="lb-next" type="button" aria-label="Ďalší">→</button>
+  <p class="lb-cap"></p>
+</div>
 <button id="top" class="topbtn" type="button" hidden aria-label="Späť na pohľad zhora">⤒ zhora</button>
 
 <div id="loading" class="loading"><div class="bar"><span></span></div><p>načítavam festival…</p></div>

@@ -52,8 +52,8 @@ export const CONFIG = {
     mouseSettle: 0.4, // s – po rýchlom pohybe počká, kým myš zastane, až potom sa pomaly otočí
     scrollSpeed: 0.0006,
     wheelMaxStep: 120, // jedno cvaknutie kolieskom posunie najviac o toľkoto (px), trackpad nárazy sa orežú
-    moveSmooth: 1.8, // plynulosť pohybu uličkou
-    maxMoveSpeed: 20, // m/s – najvyššia rýchlosť pohybu uličkou
+    moveSmooth: 16, // pohyb uličkou ide hneď za scrollom: scrolluješ = ide, prestaneš = do ~0,3 s zastane
+    maxMoveSpeed: 800, // m/s – strop je vysoko, aby kamera stíhala aj rýchly scroll a po ňom hneď zastala
     // priblíženie práce: klik na LED bočného stageu (alebo prác na hlavnom stagei)
     focusFill: 0.8, // koľko výšky/šírky obrazovky zaberie LED
     focusDuration: 2.6, // s – dĺžka príletu/odletu

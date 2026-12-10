@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CONFIG } from './config.js';
 import { createRig } from './rig.js';
+import { createProjectPage } from './project.js';
 import { buildEnvironment } from './world/environment.js';
 import { buildMainStage } from './world/mainStage.js';
 import { buildSideStages } from './world/sideStages.js';
@@ -73,6 +74,7 @@ async function build() {
 }
 
 const rig = createRig(camera, canvas);
+createProjectPage(rig);
 const timer = new THREE.Timer(); timer.connect(document);
 const fogNear = 0.0016, fogFar = 0.0006;
 
