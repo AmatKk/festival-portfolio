@@ -99,8 +99,11 @@ export function createRig(camera, dom) {
   }, { passive: false });
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    st.yawT = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1);
-    st.pitchT = clamp(-((e.clientY / innerHeight) * 2 - 1), -1, 1);
+    // mŕtva zóna v strede + mäkká krivka -> malé pohyby myši kamerou nehýbu
+    const dz = C.mouseDeadZone ?? 0;
+    const shape = (v) => { const a = Math.max(0, Math.abs(v) - dz) / (1 - dz); return Math.sign(v) * a * a * (3 - 2 * a); };
+    st.yawT = shape(clamp((e.clientX / innerWidth) * 2 - 1, -1, 1));
+    st.pitchT = shape(clamp(-((e.clientY / innerHeight) * 2 - 1), -1, 1));
   });
   // dotyk: vodorovne = otáčanie, zvislo = pohyb uličkou
   let touch = null;
@@ -162,8 +165,9 @@ export function createRig(camera, dom) {
       } else {
         const a = 1 - Math.exp(-dt * 4);
         st.p += (st.pT - st.p) * a;
-        st.yaw += (st.yawT - st.yaw) * (1 - Math.exp(-dt * 3));
-        st.pitch += (st.pitchT - st.pitch) * (1 - Math.exp(-dt * 3));
+        const ts = C.turnSmooth ?? 3;
+        st.yaw += (st.yawT - st.yaw) * (1 - Math.exp(-dt * ts));
+        st.pitch += (st.pitchT - st.pitch) * (1 - Math.exp(-dt * ts));
         applyExplore();
       }
       if (Math.abs(st.p - lastP) > 1e-4) {

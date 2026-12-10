@@ -34,7 +34,8 @@ export async function buildMMB(scene, L, info, onProgress) {
   const pivot = new THREE.Vector3(f[0] + nh.x * 9, info.ground_y, f[2] + nh.y * 9);
   const outer = new THREE.Group(); outer.name = 'MMB';
   outer.position.set(...W(L.meta.mmb[0], L.meta.mmb[1]));
-  outer.rotation.y = deg(-45) - Math.atan2(nh.x, nh.y);
+  // štít sa pozerá k uličke: MMB vpravo -> smer -45°, MMB vľavo -> +45°
+  outer.rotation.y = deg(-45 * Math.sign(L.meta.mmb[0] || 1)) - Math.atan2(nh.x, nh.y);
   const inner = new THREE.Group(); inner.position.copy(pivot).negate();
   outer.add(inner);
   inner.add(gltf.scene);

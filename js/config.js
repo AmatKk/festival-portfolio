@@ -42,8 +42,10 @@ export const CONFIG = {
       [0, 16, -15],
     ],
     lookAt: [0, 21.6, 404], // stred hlavnej LED
-    maxYaw: 75, // stupne – koľko sa dá myšou otočiť k bočným stageom
-    maxPitch: 14,
+    maxYaw: 52, // stupne – koľko sa dá myšou otočiť k bočným stageom (stage sú pod 45°)
+    maxPitch: 5,
+    mouseDeadZone: 0.12, // stred obrazovky, kde sa myš neotáča (0..1)
+    turnSmooth: 2.2, // nižšie = pomalšie, plynulejšie otáčanie
     scrollSpeed: 0.0006,
   },
 };
