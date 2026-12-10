@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+
+// deterministický náhodný generátor (rovnaký výsledok pri každom načítaní)
+export function rng(seed = 1) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export const uni = (r, a, b) => a + (b - a) * r();
+export const gauss = (r) => {
+  let u = 0, v = 0;
+  while (u === 0) u = r();
+  while (v === 0) v = r();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+};
+
+// emisívny "žiarivý" materiál – hodnoty nad 1 chytí bloom
+export const glowMat = (hex, k = 2.5, extra = {}) =>
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), toneMapped: false, ...extra });
+
+// additívny lúč: kužeľ so špičkou v počiatku a dĺžkou 1 v +Y (geometria), slabne s dĺžkou aj k okrajom -> pôsobí ako lúč v opare
+export const beamMat = (hex, opacity) => new THREE.ShaderMaterial({
+  uniforms: { uColor: { value: new THREE.Color(hex) }, uOpacity: { value: opacity } },
+  vertexShader: `varying float vFade; varying float vEdge;
+    void main(){
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vec3 n = normalize(normalMatrix * normal);
+      vEdge = abs(dot(n, normalize(-mv.xyz)));
+      vFade = pow(1.0 - clamp(position.y, 0.0, 1.0), 1.6);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vFade; varying float vEdge;
+    void main(){ gl_FragColor = vec4(uColor * uOpacity * vFade * pow(vEdge, 1.4) * 2.2, 1.0); }`,
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+});
+
+// InstancedMesh z poľa matíc + farieb
+export function instanced(geo, mat, items, fn) {
+  const m = new THREE.InstancedMesh(geo, mat, items.length);
+  const o = new THREE.Object3D();
+  const c = new THREE.Color();
+  items.forEach((it, i) => {
+    o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
+    const col = fn(it, o, i);
+    o.updateMatrix();
+    m.setMatrixAt(i, o.matrix);
+    if (col) m.setColorAt(i, c.set(col));
+  });
+  m.instanceMatrix.needsUpdate = true;
+  if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  return m;
+}
+
+export const rgbArr = (a, k = 1) => new THREE.Color().setRGB(a[0] / 255 * k, a[1] / 255 * k, a[2] / 255 * k, THREE.SRGBColorSpace);

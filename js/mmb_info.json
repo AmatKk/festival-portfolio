@@ -1,0 +1,42 @@
+{
+ "camera_main": {
+  "pos": [
+   -12.7118,
+   5.5566,
+   1.8554
+  ],
+  "forward": [
+   0.979,
+   0.1504,
+   -0.1376
+  ],
+  "up": [
+   -0.1489,
+   0.9886,
+   0.0209
+  ],
+  "lens": 35.04913330078125,
+  "sensor_fit": "VERTICAL",
+  "sensor_height": 24.0,
+  "sensor_width": 36.0,
+  "aspect": [
+   2160,
+   3840
+  ]
+ },
+ "facade_point": [
+  6.9241,
+  8.5734,
+  -0.9055
+ ],
+ "facade_normal": [
+  -0.9779,
+  0.0045,
+  0.2089
+ ],
+ "ground_y": 0.157,
+ "band_billboard": {
+  "width": 11.0,
+  "offset_from_facade": 2.5
+ }
+}
