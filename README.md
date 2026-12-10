@@ -1,4 +1,4 @@
-# Festival portfólio – Martin Valentko × Adam Zvolenský
+# Festival portfólio – Martin Valentko & Adam Zvolenský
 
 Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez build kroku).
 
