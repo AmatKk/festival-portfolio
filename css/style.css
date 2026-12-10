@@ -20,7 +20,7 @@ html, body { margin: 0; height: 100%; background: #05060a; color: var(--ink); fo
 .topbtn:hover, .topbtn:focus-visible { border-color: var(--acc); }
 
 .loading { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; gap: 12px; background: #05060a; transition: opacity .6s; text-align: center; color: var(--mute); }
-.loading .bar { width: 220px; height: 2px; background: #222; }
+.loading .bar { width: 220px; height: 2px; background: #222; overflow: hidden; justify-self: center; }
 .loading .bar span { display: block; height: 100%; width: 0; background: var(--acc); transition: width .2s; }
 .loading.done { opacity: 0; pointer-events: none; }
 

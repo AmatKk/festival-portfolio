@@ -43,7 +43,11 @@ addEventListener('resize', () => {
 
 // --- načítanie
 const bar = document.querySelector('#loading .bar span');
-const setLoad = (v) => { if (bar) bar.style.width = `${Math.round(v * 100)}%`; };
+let loadShown = 0; // ide len dopredu a nikdy nie cez 100 %
+const setLoad = (v) => {
+  loadShown = Math.max(loadShown, Math.min(1, Math.max(0, v || 0)));
+  if (bar) bar.style.width = `${Math.round(loadShown * 100)}%`;
+};
 const json = (u) => fetch(u).then((r) => r.json());
 
 const updaters = [];

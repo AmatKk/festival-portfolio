@@ -30,7 +30,7 @@ python -m http.server 8000
 | Rozmiestnenie areálu (stromy, stany, bary, bočné stage, MMB…) | `js/layout.json` |
 | Tvar hlavného stageu | `js/world/mainStage.js` |
 | Bočné stage | `js/world/sideStages.js` |
-| Nádvorie MMB (sken, projektor, kapela) | `js/world/mmb.js` + `assets/models/`, `assets/proj/` |
+| Nádvorie MMB (sken, projektor, kapela) | `js/world/mmb.js` + `assets/models/`, `assets/proj/` (pri výmene `mmb_scan.glb` prepíš `glb_bytes` v `js/mmb_info.json` na novú veľkosť súboru, inak bude zle ukazovať načítavací pás) |
 | Okolie (stany, bary, lampy, girlandy…) | `js/world/props.js` |
 | Dav | `js/world/crowd.js` |
 | Obloha, hmla, zem | `js/world/environment.js` |

@@ -23,7 +23,11 @@ function trimFlap(geo) {
 }
 
 export async function buildMMB(scene, L, info, onProgress) {
-  const gltf = await new GLTFLoader().loadAsync('assets/models/mmb_scan.glb', (e) => onProgress?.(e.total ? e.loaded / e.total : 0));
+  // GitHub Pages posiela GLB gzipnutý: e.total = komprimovaná veľkosť, e.loaded = rozbalené bajty.
+  // Preto delíme väčšou z (total, skutočná veľkosť súboru z mmb_info.json) a orežeme na 0..1.
+  const size = Math.max(info.glb_bytes || 0, 1);
+  const gltf = await new GLTFLoader().loadAsync('assets/models/mmb_scan.glb', (e) =>
+    onProgress?.(Math.min(1, e.loaded / Math.max(e.total || 0, size))));
   const tl = new THREE.TextureLoader();
   const [projTex, bandTex] = await Promise.all([tl.loadAsync('assets/proj/mmb_projection.jpg'), tl.loadAsync('assets/proj/band.jpg')]);
   projTex.colorSpace = bandTex.colorSpace = THREE.SRGBColorSpace;
