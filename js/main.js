@@ -91,6 +91,9 @@ function frame() {
 build().then(() => {
   // dôležité pre testy/screenshoty
   window.__festival = { scene, camera, rig, renderer };
+  const leds = [];
+  scene.traverse((o) => { if (o.isMesh && o.userData.work) leds.push(o); });
+  rig.setTargets(leds);
   renderer.setAnimationLoop(frame);
   requestAnimationFrame(() => requestAnimationFrame(() => {
     document.getElementById('loading')?.classList.add('done');

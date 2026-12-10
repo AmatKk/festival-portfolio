@@ -4,6 +4,7 @@
 // Dodané reálne modely (Maťo) sa dajú vložiť do skupiny `group` namiesto tohto provizória.
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
+import { CONTENT } from '../content.js';
 import { ledMaterial, quad } from './led.js';
 import { rng, uni, glowMat, beamMat } from '../util.js';
 
@@ -56,6 +57,7 @@ export async function buildMainStage(scene) {
     const [a, b, c, d] = panelCorners(p);
     const mesh = new THREE.Mesh(quad(a, b, c, d), await ledMaterial(p[6]));
     mesh.name = 'LED_' + p[6];
+    if (/^work\d$/.test(p[6])) mesh.userData.work = CONTENT.mainStageWorks[+p[6].slice(4)]; // klikateľné
     g.add(mesh);
     // rám panelu (čierny)
     const frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([a, b, c, d].map((q) => new THREE.Vector3(...q))), new THREE.LineBasicMaterial({ color: 0x050505 }));

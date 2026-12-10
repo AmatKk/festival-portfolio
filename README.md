@@ -3,7 +3,9 @@
 Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez build kroku).
 
 - **Úvod:** kolmý pohľad zhora (90°). „Vstúpiť“ alebo scroll spustí prelet nad davom až na koniec móla.
-- **Prechádzka:** scroll posúva kameru dozadu uličkou, myš otáča pohľad k bočným stageom (±75°). Na mobile vodorovný ťah otáča a zvislý posúva.
+- **Prechádzka:** scroll posúva kameru dozadu uličkou, myš otáča pohľad k bočným stageom (±52°). Na mobile vodorovný ťah otáča a zvislý posúva.
+- **Priblíženie práce:** klik (ťuk) na LED s prácou (bočné stage aj práce na hlavnom stagei) pomaly priletí pred obrazovku. Späť: Esc, klik, scroll alebo tlačidlo „späť“.
+- **Pokojná kamera:** otáčanie má strop 16°/s a pohyb uličkou 20 m/s. Veľmi rýchle pohyby myši sa ignorujú, kamera počká, kým myš zastane. Keď je kurzor nad LED s prácou, kamera zastane. Všetko sa ladí v `js/config.js` (`maxTurnSpeed`, `mouseFastSpeed`, `mouseSettle`, `maxMoveSpeed`, `focusFill`, `focusDuration`).
 - **Hlavný stage „Kryštál“:** na LED paneloch sme my dvaja, skilly a dve práce.
 - **Bočné stage:** na každom je jedna práca.
 - **Nádvorie MMB:** reálny 3D sken a projekcia presne z miesta, odkiaľ sa reálne premietalo.
@@ -57,6 +59,7 @@ python -m http.server 8000
 | `?p=0.5` | pozícia v uličke (0 = koniec móla, 1 = koniec uličky) |
 | `?p=0.72&yaw=0.62` | pozícia + otočenie (−1…1, kladné = doprava) |
 | `?fly=0.4` | zmrazený prelet |
+| `?focus=unity` | hneď priblížená práca (id z `content.js`) |
 | `?cam=60,2.5,100&look=88,9,128` | voľná kamera `x,výška,y` → cieľ `x,výška,y` |
 
 Udalosť `festival:progress` (na `window`, `detail.p` = 0…1) sa vysiela pri scrolle. Pripravená je na ohňostroj za hlavným stageom.

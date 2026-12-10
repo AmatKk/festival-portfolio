@@ -30,6 +30,7 @@ export async function buildSideStages(scene, L) {
     const led = new THREE.Mesh(new THREE.PlaneGeometry(16, 11), await ledMaterial('work:' + id));
     led.position.set(0, 8.2, -7.3); g.add(led);
     led.name = 'LED_work_' + id;
+    led.userData.work = id; // klikateľné -> priblíženie (rig.js)
     // rám, veže, strecha
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, 6.8, 0.6, 18, 0.6);
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, -6.8, 0.6, 18, 0.6);

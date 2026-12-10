@@ -45,8 +45,17 @@ export const CONFIG = {
     maxYaw: 52, // stupne – koľko sa dá myšou otočiť k bočným stageom (stage sú pod 45°)
     maxPitch: 5,
     mouseDeadZone: 0.12, // stred obrazovky, kde sa myš neotáča (0..1)
-    turnSmooth: 2.2, // nižšie = pomalšie, plynulejšie otáčanie
+    turnSmooth: 1.6, // nižšie = pomalšie, plynulejšie otáčanie
+    maxTurnSpeed: 16, // stupne/s – kamera sa nikdy neotočí rýchlejšie
+    mouseFastSpeed: 2.2, // obrazovky/s – rýchlejší pohyb myši sa ignoruje
+    mouseSettle: 0.4, // s – po rýchlom pohybe počká, kým myš zastane, až potom sa pomaly otočí
     scrollSpeed: 0.0006,
+    wheelMaxStep: 120, // jedno cvaknutie kolieskom posunie najviac o toľkoto (px), trackpad nárazy sa orežú
+    moveSmooth: 1.8, // plynulosť pohybu uličkou
+    maxMoveSpeed: 20, // m/s – najvyššia rýchlosť pohybu uličkou
+    // priblíženie práce: klik na LED bočného stageu (alebo prác na hlavnom stagei)
+    focusFill: 0.8, // koľko výšky/šírky obrazovky zaberie LED
+    focusDuration: 2.6, // s – dĺžka príletu/odletu
   },
 };
 
