@@ -13,7 +13,7 @@ h = lambda p: hashlib.sha1((ROOT / p).read_bytes()).hexdigest()[:8]
 rel = lambda p: p.relative_to(ROOT).as_posix()
 
 js = sorted(rel(p) for p in (ROOT / 'js').rglob('*.js'))
-data = sorted(rel(p) for p in (ROOT / 'js').glob('*.json')) + ['assets/models/mmb_scan.glb']
+data = sorted(rel(p) for p in (ROOT / 'js').glob('*.json')) + ['assets/models/mmb_scan.glb', 'assets/proj/mmb_mapping.mp4', 'assets/proj/mmb_mapping.webm']
 
 idx = ROOT / 'index.html'
 s = idx.read_text(encoding='utf-8')

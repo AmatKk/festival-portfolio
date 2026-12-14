@@ -122,7 +122,11 @@ export function createRig(camera, dom) {
       return { pos: c.pos, quat: quatLooking(c.pos, c.look), look: c.look, fov: baseFov(camera.aspect, c.fov ?? C.fov), via: c.via };
     }
     const mesh = ledOf(id);
-    return mesh ? focusPose(mesh) : null;
+    if (!mesh) return null;
+    const pose = focusPose(mesh);
+    // detail hlavnej LED: ľavým tlačidlom sa dá ťahať po celej stene lediek (skilly, pásy), rozsah v metroch
+    if (id === 'about') pose.pan = { x: 36, y: 6 };
+    return pose;
   }
 
   // --- PRESUN
@@ -175,8 +179,9 @@ export function createRig(camera, dom) {
   }
 
   // --- PRIBLÍŽENIE A OBZERANIE na zastávke
-  const view = { zoom: 0, zoomT: 0, ox: 0, oy: 0, oxT: 0, oyT: 0 };
-  const resetView = () => Object.assign(view, { zoom: 0, zoomT: 0, ox: 0, oy: 0, oxT: 0, oyT: 0 });
+  const view = { zoom: 0, zoomT: 0, ox: 0, oy: 0, oxT: 0, oyT: 0, px: 0, py: 0, pxT: 0, pyT: 0 };
+  const resetView = () => Object.assign(view, { zoom: 0, zoomT: 0, ox: 0, oy: 0, oxT: 0, oyT: 0, px: 0, py: 0, pxT: 0, pyT: 0 });
+  const lookV = new THREE.Vector3(), panR = new THREE.Vector3();
   const tmpV = new THREE.Vector3(), rgt = new THREE.Vector3();
   function applyView(dt) {
     const P = st.pose;
@@ -185,19 +190,25 @@ export function createRig(camera, dom) {
     view.zoom += (view.zoomT - view.zoom) * k;
     view.ox += (view.oxT - view.ox) * k;
     view.oy += (view.oyT - view.oy) * k;
-    if (P.noZoom || (view.zoom < 1e-4 && Math.abs(view.ox) + Math.abs(view.oy) < 1e-4)) {
+    view.px += (view.pxT - view.px) * k;
+    view.py += (view.pyT - view.py) * k;
+    const panning = P.pan && Math.abs(view.px) + Math.abs(view.py) > 1e-3;
+    if (P.noZoom || (!panning && view.zoom < 1e-4 && Math.abs(view.ox) + Math.abs(view.oy) < 1e-4)) {
       camera.position.copy(P.pos); camera.quaternion.copy(P.quat); return;
     }
     // obzeranie rastie s priblížením; pri práci trochu aj bez neho, hlavný záber ostáva 1:1
     const amt = (CONTENT.works[st.at] ? Z.orbitBase : 0) + (1 - (CONTENT.works[st.at] ? Z.orbitBase : 0)) * view.zoom;
+    // posun po stene lediek (ťahanie): kamera aj bod pohľadu idú rovnobežne so stenou
+    lookV.copy(P.look);
+    if (P.pan) { panR.subVectors(P.pos, P.look).cross(Y).normalize().negate(); lookV.addScaledVector(panR, view.px).addScaledVector(Y, view.py); }
     tmpV.subVectors(P.pos, P.look);
     const d = tmpV.length();
     tmpV.applyAxisAngle(Y, -view.ox * deg(Z.orbitYaw) * amt);
     rgt.crossVectors(Y, tmpV).normalize();
     tmpV.applyAxisAngle(rgt, -view.oy * deg(Z.orbitPitch) * amt);
     tmpV.setLength(Math.max(Z.minDist, d * (1 - Z.max * view.zoom)));
-    camera.position.copy(P.look).add(tmpV);
-    camera.quaternion.copy(quatLooking(camera.position, P.look));
+    camera.position.copy(lookV).add(tmpV);
+    camera.quaternion.copy(quatLooking(camera.position, lookV));
   }
 
   // --- zastávky
@@ -305,13 +316,39 @@ export function createRig(camera, dom) {
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     Object.assign(M, { cx: e.clientX, cy: e.clientY, active: true });
-    if (st.mode === 'stop' && e.target === dom) {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 4) { drag.moved = true; document.body.classList.add('dragging'); }
+      if (drag.moved) panBy(drag, dx, dy);
+      return;
+    }
+    if (st.mode === 'stop' && e.target === dom && !st.pose?.pan) {
       view.oxT = deadzone(clamp((e.clientX / innerWidth) * 2 - 1, -1, 1));
       view.oyT = deadzone(clamp(-((e.clientY / innerHeight) * 2 - 1), -1, 1));
     }
   });
   dom.addEventListener('pointerleave', () => { view.oxT = view.oyT = 0; });
+  // ťahanie ľavým tlačidlom (myš) / jedným prstom po stene lediek na zastávke s posunom (about)
+  let drag = null, eatClick = false;
+  function panBy(d, dx, dy) {
+    const P = st.pose; if (!P?.pan) return;
+    const dist = P.pos.distanceTo(P.look) * (1 - Z.max * view.zoom);
+    const m = 2 * dist * Math.tan(deg(camera.fov) / 2) / innerHeight; // metre na pixel -> stena ide presne za kurzorom
+    view.pxT = clamp(d.px - dx * m, -P.pan.x, P.pan.x);
+    view.pyT = clamp(d.py + dy * m, -P.pan.y * 0.5, P.pan.y);
+    emit('festival:pan', {});
+  }
+  dom.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || st.mode !== 'stop' || !st.pose?.pan) return;
+    drag = { x: e.clientX, y: e.clientY, px: view.pxT, py: view.pyT, moved: false };
+  });
+  window.addEventListener('pointerup', () => {
+    if (!drag) return;
+    eatClick = drag.moved; drag = null;
+    document.body.classList.remove('dragging');
+  });
   dom.addEventListener('click', (e) => {
+    if (eatClick) { eatClick = false; return; }
     if (st.mode !== 'stop') return;
     const hit = pick(e.clientX, e.clientY);
     if (hit) go(hit.userData.work ?? hit.userData.stop);
@@ -333,6 +370,11 @@ export function createRig(camera, dom) {
       const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
       view.zoomT = clamp(touch.pinch.z + (d / touch.pinch.d - 1) * 0.9, 0, 1);
       if (view.zoomT > 0.05) emit('festival:zoom', { zoom: view.zoomT });
+      touch.moved = true;
+    } else if (st.pose?.pan && e.touches.length === 1) {
+      const p = e.touches[0];
+      if (!touch.pan) touch.pan = { px: view.pxT, py: view.pyT };
+      panBy(touch.pan, p.clientX - touch.x, p.clientY - touch.y);
       touch.moved = true;
     } else if (view.zoomT > 0.05 && e.touches.length === 1) {
       const p = e.touches[0];

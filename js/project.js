@@ -22,7 +22,31 @@ export function createProjectPage(rig) {
     el.classList.add('in');
   });
 
+  // „O nás“ pri detaile hlavnej LED: obaja vedľa seba – fotka, rola, text, skilly, ďalšie fotky
+  function renderAbout() {
+    more.querySelector('span').textContent = t('about');
+    const person = (p) => `
+      <section class="pj-person rv">
+        ${p.photo ? `<img class="pj-face" src="${esc(p.photo)}" alt="${esc(p.name)}">` : '<div class="pj-face pj-face-empty" aria-hidden="true"></div>'}
+        <h3>${esc(p.name)}</h3><p class="pj-sub">${esc(t(p.role))}</p>
+        <div class="pj-text"><p>${esc(t(p.bio))}</p></div>
+        <p class="pj-skills-t">${esc(t(p.skills.title))}</p>
+        <ul class="pj-skills">${p.skills.items.map((i) => `<li>${esc(t(i))}</li>`).join('')}</ul>
+      </section>`;
+    const P = CONTENT.people;
+    const imgs = [P.mato, P.adam].flatMap((p) => (p.photos ?? []).filter(Boolean).map((src) => [src, p.name]));
+    body.innerHTML = `
+      <header class="rv"><h2>VALENTKO &amp; ZVOLENSKÝ</h2><p class="pj-sub">${esc(t(CONTENT.school))}</p></header>
+      ${person(P.mato)}${person(P.adam)}
+      ${imgs.length ? `<div class="pj-gallery">${imgs.map(([src, cap], i) => `<figure class="rv"><button type="button" data-i="${i}" aria-label="${esc(t('zoom'))} ${i + 1}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button></figure>`).join('')}</div>` : ''}
+      <p class="pj-end"><button class="pj-back" type="button">${ICON_HOME}${esc(t('back'))}</button></p>`;
+    body.querySelectorAll('.pj-gallery button').forEach((b) => b.addEventListener('click', () => lb.open(imgs, +b.dataset.i)));
+    body.querySelector('.pj-back').addEventListener('click', () => rig.go('home'));
+    return true;
+  }
+
   function render(id) {
+    if (id === 'about') return renderAbout();
     const w = CONTENT.works[id];
     if (!w) return false;
     more.querySelector('span').textContent = t('more');
@@ -74,6 +98,8 @@ export function createProjectPage(rig) {
     expand(false); e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   window.addEventListener('festival:focus', (e) => show(e.detail.id));
+  window.addEventListener('festival:arrive', (e) => { if (e.detail.id === 'about') show('about'); });
+  window.addEventListener('festival:depart', () => { if (openId === 'about') hide(); });
   window.addEventListener('festival:unfocus', hide);
   onLang(() => { if (openId) { const y = scroller.scrollTop; render(openId); if (expanded) body.querySelectorAll('.rv').forEach((el) => el.classList.add('in')); scroller.scrollTop = y; } });
   return { show, hide, expand };

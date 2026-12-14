@@ -25,6 +25,7 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Aktuálna zastávka je zvýraznená. Zvýraznenie sa pri zmene natiahne a cvakne a lišta ju dorolí do stredu.
   - Keď sa lišta nezmestí, posúva sa do strán kolieskom alebo ťahaním myšou a okraje sa stmievajú.
   - Klik na položku presunie kameru priamo tam.
+- **Detail hlavnej LED (klik na ňu):** ľavým tlačidlom myši (na mobile prstom) sa ťahá po celej stene lediek, kolieskom sa približuje. Vľavo dole je „About us“ s panelom o oboch (fotka, rola, text, skilly z `content.js` → `people`).
 - **Up (vľavo hore):** vráti pohľad zhora z úvodu. Enter alebo scroll odtiaľ znova preletí na hlavný stage.
 - **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vpravo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js` a `js/ui.js`.
 - **Projekt:** keď kamera dorazí k práci, okolie sa stlmí a vľavo dole je „About the project“.
@@ -33,6 +34,8 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Zatvára sa krížikom alebo Esc.
   - Každá zastávka má vlastnú adresu `?w=<id>` a funguje aj tlačidlo Späť v prehliadači.
 - **Nádvorie MMB:** celý reálny 3D sken bez orezania (aj s vežou), pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
+  - Na štíte beží slučka zo skutočných rendrov mappingu (`assets/proj/mmb_mapping.mp4` a `.webm`, 44 s z AH/D/TTDMT Final). Obraz siaha od vrcholu štítu po vrch dverí (`PROJ.down` v `js/world/mmb.js`).
+  - Veža je nasvietená zdola teplým svetlom a nádvorie má jemné svetlo zhora, aby nebolo úplne tmavé.
   - Kamera ide do nádvoria ponad strechy, zostúpi pred balkón a až potom naň cúvne. Nikdy tak neprejde cez stenu (body trasy `via` v `js/world/mmb.js`).
   - Osvetlenie je mäkké a bez viditeľných zdrojov.
   - Projektor mimo obrazu nesvieti (three.js by tam inak svietil bielou).

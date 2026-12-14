@@ -10,6 +10,8 @@ UI.about = { en: 'About us', sk: 'O nás' };
 UI.up = { en: 'Up', sk: 'Hore' };
 UI.upTitle = { en: 'Top view of the festival', sk: 'Pohľad zhora na festival' };
 UI.zoomHint = { en: 'Scroll to zoom in · move the mouse to look around', sk: 'Kolieskom priblížiš · myšou sa rozhliadneš' };
+UI.aboutHint = { en: 'Hold the left mouse button and drag to move across the screens · scroll to zoom in', sk: 'Podrž ľavé tlačidlo myši a ťahaj – posúvaš sa po ledkách · kolieskom priblížiš' };
+UI.aboutHintTouch = { en: 'Drag to move across the screens · pinch to zoom in', sk: 'Ťahaj prstom po ledkách · roztiahnutím prstov priblížiš' };
 UI.zoomHintTouch = { en: 'Pinch to zoom in · drag to look around', sk: 'Roztiahni prsty na priblíženie · ťahaj na rozhliadnutie' };
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -38,7 +40,7 @@ export function createUI(rig) {
       ol.innerHTML = ids.map((id) => `<li><button type="button" data-id="${id}">${esc(titleOf(id))}</button></li>`).join('');
     }
     $('.nav-home span', nav).textContent = t('home');
-    hint.textContent = t(coarse ? 'zoomHintTouch' : 'zoomHint');
+    hint.textContent = current === 'about' ? t(coarse ? 'aboutHintTouch' : 'aboutHint') : t(coarse ? 'zoomHintTouch' : 'zoomHint');
     for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === getLang()));
     renderArrows(current);
     requestAnimationFrame(() => highlight(current, false));
@@ -131,7 +133,7 @@ export function createUI(rig) {
   }
 
   // --- udalosti z kamery
-  let hintUsed = false, hintTimer = 0;
+  let hintUsed = false, panUsed = false, hintTimer = 0;
   const hideHint = () => { clearTimeout(hintTimer); hint.classList.remove('on'); };
   window.addEventListener('festival:depart', (e) => {
     current = e.detail.id;
@@ -147,13 +149,16 @@ export function createUI(rig) {
   window.addEventListener('festival:arrive', (e) => {
     current = e.detail.id; renderArrows(current);
     // pri práci jemná rada, že sa dá priblížiť a rozhliadnuť (kým to človek raz neskúsi)
-    if (CONTENT.works[current] && !hintUsed) {
+    const about = current === 'about';
+    if (about ? !panUsed : CONTENT.works[current] && !hintUsed) {
+      hint.textContent = about ? t(coarse ? 'aboutHintTouch' : 'aboutHint') : t(coarse ? 'zoomHintTouch' : 'zoomHint');
       hint.hidden = false;
       requestAnimationFrame(() => hint.classList.add('on'));
-      hintTimer = setTimeout(hideHint, 6000);
+      hintTimer = setTimeout(hideHint, about ? 9000 : 6000);
     }
   });
-  window.addEventListener('festival:zoom', () => { if (!hintUsed) { hintUsed = true; hideHint(); } });
+  window.addEventListener('festival:zoom', () => { if (!hintUsed && current !== 'about') { hintUsed = true; hideHint(); } });
+  window.addEventListener('festival:pan', () => { if (!panUsed) { panUsed = true; hideHint(); } });
   up.addEventListener('click', () => rig.goTop());
   window.addEventListener('festival:edge', () => {
     nav.classList.remove('bump'); nav.offsetWidth; nav.classList.add('bump');
