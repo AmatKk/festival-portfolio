@@ -149,6 +149,9 @@ body[data-mode="intro"] .arrow, body[data-mode="fly"] .arrow { display: none; }
 .pj-video { display: inline-flex; align-items: center; gap: 10px; color: #0a0a0e; background: var(--ink); border-radius: 10px; padding: 11px 18px; font-weight: 700; text-decoration: none; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
 .pj-video svg { width: 12px; height: 12px; fill: currentColor; stroke: none; margin-left: 1px; } /* opticky vycentrovaný play */
 .pj-video:hover, .pj-video:focus-visible { background: #fff; }
+.pj-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.pj-video.pj-alt { color: var(--ink); background: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+.pj-video.pj-alt:hover, .pj-video.pj-alt:focus-visible { background: rgba(255,255,255,.08); }
 .pj-gallery { display: grid; gap: 14px; margin-top: 28px; }
 .pj-gallery figure { margin: 0; }
 .pj-gallery button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 6px; overflow: hidden; }

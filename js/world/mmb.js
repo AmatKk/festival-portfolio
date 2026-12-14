@@ -1,7 +1,7 @@
-// NÁDVORIE MMB – celý reálny 3D sken (aj západná stena s balkónom a južné krídlo; preč len visiaca veža a úlomky)
+// NÁDVORIE MMB – celý reálny 3D sken bez orezania (aj s vežou), export `_build/mmb3d/export_mmb_raw.py`
 // + projekcia na štít presne z balkóna, odkiaľ sa reálne premietalo (kamera "Camera_Main" uložená v GLB).
 // Projektor = SpotLight s textúrou. Zastávka MMB = pohľad z balkóna (vracia sa ako `balcony`).
-// Svetlo je mäkké a neviditeľné (žiadne svietiace gule): teplé rozptýlené svetlo zhora + slabé od kapely.
+// Svetlo je mäkké a neviditeľné (žiadne svietiace gule): teplé rozptýlené svetlo zhora + slabé pri štíte.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { W } from '../config.js';
@@ -23,8 +23,8 @@ export async function buildMMB(scene, L, info, onProgress) {
   const gltf = await new GLTFLoader().loadAsync(ver('assets/models/mmb_scan.glb'), (e) =>
     onProgress?.(Math.min(1, e.loaded / Math.max(e.total || 0, size))));
   const tl = new THREE.TextureLoader();
-  const [projTex, bandTex] = await Promise.all([tl.loadAsync('assets/proj/mmb_projection.jpg'), tl.loadAsync('assets/proj/band.jpg')]);
-  projTex.colorSpace = bandTex.colorSpace = THREE.SRGBColorSpace;
+  const projTex = await tl.loadAsync('assets/proj/mmb_projection.jpg');
+  projTex.colorSpace = THREE.SRGBColorSpace;
 
   const n = info.facade_normal, f = info.facade_point;
   const nh = new THREE.Vector2(n[0], n[2]).normalize();
@@ -73,14 +73,6 @@ export async function buildMMB(scene, L, info, onProgress) {
   }
   scene.add(proj, proj.target);
 
-  // --- kapela pred štítom (billboard z fotky, additívne)
-  const bw = info.band_billboard.width, bh = bw * bandTex.image.height / bandTex.image.width;
-  const band = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: bandTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, color: new THREE.Color(0.62, 0.62, 0.62) }));
-  const off = info.band_billboard.offset_from_facade;
-  band.position.set(f[0] + nh.x * off, info.ground_y + bh / 2 + 0.6, f[2] + nh.y * off);
-  band.rotation.y = Math.atan2(nh.x, nh.y);
-  inner.add(band);
-
   // --- ľudia na nádvorí
   const R = rng(31);
   const tmp = new THREE.Vector3();
@@ -111,7 +103,12 @@ export async function buildMMB(scene, L, info, onProgress) {
     const p = cam.getWorldPosition(new THREE.Vector3());
     const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
     const facadeW = inner.localToWorld(new THREE.Vector3(f[0], f[1], f[2]));
-    balcony = { pos: p.clone().addScaledVector(fw, 0.4).add(new THREE.Vector3(0, 0.25, 0)), look: facadeW };
+    const pos = p.clone().addScaledVector(fw, 0.4).add(new THREE.Vector3(0, 0.25, 0));
+    // trasa dovnútra bez prechodu cez steny: vysoko nad stredom nádvoria -> dole do nádvoria pred balkónom -> cúvnuť na balkón
+    const ground = outer.position.y;
+    const high = outer.position.clone().setY(ground + 34);
+    const court = pos.clone().addScaledVector(fw, 8);
+    balcony = { pos, look: facadeW, via: [high, court] };
   }
   return { group: outer, projector: proj, facadeMap: [fx, fy], balcony };
 }

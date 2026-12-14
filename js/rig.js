@@ -47,7 +47,8 @@ export function neighbors(id) {
   if (g === 'mato') return { left: next, right: prev, up: null, down: null };
   if (g === 'adam') return { right: next, left: prev, up: null, down: null };
   // spoločné stoja čelom k nám: vedľa seba, šípka hore = späť na hlavný stage
-  return { up: 'home', left: i > 0 ? list[i - 1] : null, right: list[i + 1] ?? (list.length > 1 ? 'edge' : null), down: null };
+  // poradie v content.js = zľava doprava na obrazovke (config.js -> slots.joint má x klesajúce, lebo sa pozeráme na juh)
+  return { up: 'home', left: i > 0 ? list[i - 1] : 'edge', right: list[i + 1] ?? 'edge', down: null };
 }
 
 // vertikálne FOV: pri užšom okne širšie, aby sa stage zmestil na šírku ako na 16:9
@@ -118,7 +119,7 @@ export function createRig(camera, dom) {
     if (id === 'top') return { pos: topPos.clone(), quat: topQuat.clone(), look: topLook.clone(), fov: baseFov(camera.aspect), noZoom: true };
     if (custom[id]) {
       const c = custom[id]();
-      return { pos: c.pos, quat: quatLooking(c.pos, c.look), look: c.look, fov: baseFov(camera.aspect, c.fov ?? C.fov) };
+      return { pos: c.pos, quat: quatLooking(c.pos, c.look), look: c.look, fov: baseFov(camera.aspect, c.fov ?? C.fov), via: c.via };
     }
     const mesh = ledOf(id);
     return mesh ? focusPose(mesh) : null;
@@ -126,10 +127,14 @@ export function createRig(camera, dom) {
 
   // --- PRESUN
   const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), Zax = new THREE.Vector3(0, 0, 1);
-  function travel(to) {
+  // via: body trasy (zvonka -> k zastávke). Zastávka vnútri modelu (nádvorie MMB) sa tak nikdy neprejde cez stenu:
+  // kamera ide ponad strechy, zostúpi do nádvoria a až potom cúvne na miesto. Pri odchode rovnakou cestou späť.
+  function travel(to, from) {
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone();
+    const via = [...(from?.via ? [...from.via].reverse() : []), ...(to.via ?? [])];
+    const curve = via.length ? new THREE.CatmullRomCurve3([p0, ...via, to.pos.clone()], false, 'centripetal') : null;
     const dirV = new THREE.Vector3().subVectors(to.pos, p0);
-    const dist = dirV.length();
+    const dist = curve ? curve.getLength() : dirV.length();
     const dq = to.quat.clone().multiply(q0.clone().invert());
     if (dq.w < 0) { dq.x *= -1; dq.y *= -1; dq.z *= -1; dq.w *= -1; }
     const angle = 2 * Math.acos(clamp(dq.w, -1, 1));
@@ -140,14 +145,14 @@ export function createRig(camera, dom) {
     const lateral = dirV.dot(right0); // + = ide doprava
     const rm = reduced.matches;
     st.tw = {
-      p0, q0, p1: to.pos, q1: to.quat, dirV, dist, axis, angle, s: 0,
+      p0, q0, p1: to.pos, q1: to.quat, dirV, dist, axis, angle, s: 0, curve,
       fov0: camera.fov, fov1: to.fov,
       dur: rm ? 0.5 : clamp(T.minDur + dist / 220 + angle / Math.PI * 0.5, T.minDur, T.maxDur),
-      oP: rm || dist < 0.5 ? 0 : clamp(dist * T.overshoot, T.overshootMin, T.overshootMax) / dist,
+      oP: rm || curve || dist < 0.5 ? 0 : clamp(dist * T.overshoot, T.overshootMin, T.overshootMax) / dist, // v stiesnenom priestore bez prekmitu
       oR: rm || angle < deg(4) ? 0 : clamp(angle * 0.03, deg(T.turnOvershoot * 0.3), deg(T.turnOvershoot)) / angle,
-      lift: rm ? 0 : Math.min(T.liftMax, dist * T.lift),
+      lift: rm || curve ? 0 : Math.min(T.liftMax, dist * T.lift),
       lead: rm ? 0 : deg(T.lead) * clamp(lateral / 40, -1, 1) * (Math.abs(f0.y) < 0.6 ? 1 : 0),
-      bank: rm ? 0 : deg(T.bank) * Math.sign(turn) * clamp(angle / deg(70), 0, 1),
+      bank: rm || curve ? 0 : deg(T.bank) * Math.sign(turn) * clamp(angle / deg(70), 0, 1),
     };
   }
   function stepTravel(dt) {
@@ -159,7 +164,8 @@ export function createRig(camera, dom) {
     const uR = rm ? ease(s) : channel(s, 0.05, 0.8, tw.oR);
     const main = rm ? ease(s) : Math.min(1, channel(s, 0, 0.74, 0)); // bez prekmitu – oblúk, nádych, FOV
     const bump = Math.sin(Math.PI * main);
-    camera.position.copy(tw.p0).addScaledVector(tw.dirV, uP).addScaledVector(Y, tw.lift * bump * bump);
+    if (tw.curve) camera.position.copy(tw.curve.getPointAt(clamp(uP, 0, 1)));
+    else camera.position.copy(tw.p0).addScaledVector(tw.dirV, uP).addScaledVector(Y, tw.lift * bump * bump);
     if (uR <= 1) camera.quaternion.slerpQuaternions(tw.q0, tw.q1, uR);
     else camera.quaternion.copy(tw.q1).premultiply(qA.setFromAxisAngle(tw.axis, (uR - 1) * tw.angle));
     if (tw.lead) camera.quaternion.premultiply(qA.setFromAxisAngle(Y, -tw.lead * bump)); // pohľad trochu vpred do smeru pohybu
@@ -222,8 +228,9 @@ export function createRig(camera, dom) {
       history.pushState({ w: id }, '', u);
     }
     if (instant) { st.tw = null; arrive(); return; }
+    const fromPose = st.mode === 'stop' ? st.pose : null;
     st.mode = 'travel'; syncUI();
-    travel(pose);
+    travel(pose, fromPose);
   }
   // šípka: krok v grafe; na konci radu pruženie
   function step(dirName) {

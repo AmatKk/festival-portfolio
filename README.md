@@ -5,8 +5,8 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
 - **Úvod:** kolmý pohľad zhora (90°). „Enter“ alebo scroll spustí prelet nad davom na hlavný stage.
 - **Hlavný stage „Kryštál“** je postavený 1:1 podľa referencie `site/img/v3_main_V3.jpg`. Kryštály a hroty sú v `js/world/mainStage.js` zadané v pixeloch fotky a prepočítané cez kameru hlavného záberu (`config.js` → `camera.home`). Hlavná LED je rozdelená: vľavo Martin, vpravo Adam. Klik na ňu ju priblíži („O nás“).
 - **Rozloženie:** práce stoja v jednom rade s hlavným stageom, aby kamera nelietala po celom areáli.
-  - Martinove práce sú naľavo od hlavného stageu, Adamove napravo.
-  - Spoločné práce sú na druhej strane davu a pozerajú sa čelom na hlavný stage a rad prác.
+  - Martinove práce sú naľavo od hlavného stageu (prvé je nádvorie MMB), Adamove napravo.
+  - Spoločné práce sú na druhej strane davu a pozerajú sa čelom na hlavný stage a rad prác. Ich poradie v `content.js` je zľava doprava tak, ako ich vidíš z miesta pred nimi. Šípky aj lišta preto idú rovnakým smerom ako kamera.
   - Miesta sú v `config.js` → `slots`, MMB má vlastné miesto `config.js` → `mmb`.
 - **Pohyb:** kamera stojí na zastávkach.
   - Z hlavného stageu vedú šípky **vľavo** na Martinove práce, **vpravo** na Adamove a **dole** na spoločné.
@@ -32,10 +32,13 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Panel sa scrolluje vo vnútri a mimo neho ostáva 3D (zoom, rozhliadanie).
   - Zatvára sa krížikom alebo Esc.
   - Každá zastávka má vlastnú adresu `?w=<id>` a funguje aj tlačidlo Späť v prehliadači.
-- **Nádvorie MMB:** celý reálny 3D sken vrátane balkóna, pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
+- **Nádvorie MMB:** celý reálny 3D sken bez orezania (aj s vežou), pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
+  - Kamera ide do nádvoria ponad strechy, zostúpi pred balkón a až potom naň cúvne. Nikdy tak neprejde cez stenu (body trasy `via` v `js/world/mmb.js`).
   - Osvetlenie je mäkké a bez viditeľných zdrojov.
   - Projektor mimo obrazu nesvieti (three.js by tam inak svietil bielou).
-  - Sken sa exportuje skriptom `_build/mmb3d/export_mmb_full.py`.
+  - Sken sa exportuje skriptom `_build/mmb3d/export_mmb_raw.py`.
+  - Texty a fotky sú z avfx.sk (bakalársky projekt), fotky sú v `assets/works/mmb/`.
+- **Hlavný stage:** kryštály sú zatiaľ vypnuté (`SHOW_GEMS` v `js/world/mainStage.js`), kým nepríde stage postavený v Depence.
 
 ## Spustenie lokálne
 

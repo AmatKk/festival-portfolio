@@ -33,12 +33,14 @@ export const CONFIG = {
   // 0 = čelom k divákom (rad vedľa hlavného stageu), 3.14 = čelom k hlavnému stageu (spoločné na druhej strane davu).
   // Ktorá práca kde: content.js -> order (mato = ľavé sloty, adam = pravé, joint = spoločné). 'mmb' = miesto nádvoria MMB.
   slots: {
-    mato: [[-118, 380, 0, [255, 255, 255]], 'mmb', [-206, 380, 0, [255, 90, 120]], [-246, 380, 0, [255, 170, 60]]],
+    // Martin: MMB hneď vedľa hlavného stageu, ďalej rad stageov; Adam vpravo
+    mato: ['mmb', [-192, 380, 0, [255, 90, 120]], [-232, 380, 0, [255, 170, 60]], [-272, 380, 0, [255, 140, 60]], [-312, 380, 0, [110, 170, 255]]],
     adam: [[118, 380, 0, [60, 210, 255]], [158, 380, 0, [255, 170, 60]], [198, 380, 0, [140, 110, 255]]],
-    joint: [[-20, 192, 3.1416, [255, 140, 60]], [20, 192, 3.1416, [110, 170, 255]]],
+    // spoločné: oproti cez dav, čelom k hlavnému stageu; x klesá, lebo odtiaľ sa pozeráš na juh (zľava doprava na obrazovke)
+    joint: [[40, 192, 3.1416, [255, 255, 255]], [0, 192, 3.1416, [255, 140, 60]], [-40, 192, 3.1416, [110, 170, 255]]],
   },
   // nádvorie MMB v rade (stred nádvoria 9 m pred štítom), štít čelom k divákom
-  mmb: { p: [-161, 375], rot: 0 },
+  mmb: { p: [-140, 375], rot: 0 },
 
   // kamera
   camera: {

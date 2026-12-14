@@ -22,6 +22,7 @@ export const UI = {
   back: { en: 'Back to the main stage', sk: 'Späť na hlavný stage' },
   watch: { en: 'Watch the video', sk: 'Pozrieť video' },
   zoom: { en: 'Enlarge image', sk: 'Zväčšiť obrázok' },
+  scan3d: { en: '3D scan on Sketchfab', sk: '3D sken na Sketchfabe' },
   close: { en: 'Close', sk: 'Zavrieť' },
   prev: { en: 'Previous', sk: 'Predchádzajúci' },
   next: { en: 'Next', sk: 'Ďalší' },

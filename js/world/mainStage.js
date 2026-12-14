@@ -38,6 +38,7 @@ function box(w, h, d, mat, x, y, z) {
 }
 
 // --- KRYŠTÁLY: [stred x px, vrch px, špička px, šírka px, hĺbka z, farba A, farba B]
+const SHOW_GEMS = false; // kryštály nad stageom (true = zapnúť späť)
 const GEMS = [
   [282, 150, 372, 215, 49, '#ff7a2a', '#b8281a'],
   [420, 178, 330, 125, 55, '#e0581e', '#7a1c10'],
@@ -208,9 +209,9 @@ export async function buildMainStage(scene) {
     dots.push({ p: toWorld(x, TRUSS_Y - 1.2, 49.6), c: k % 3 ? '#ffffff' : '#9fc6ff', k: 3.2 });
   }
 
-  // KRYŠTÁLY (zo súradníc fotky)
+  // KRYŠTÁLY (zo súradníc fotky) – zatiaľ vypnuté (Maťo 2026-12-14): príde normálne postavený stage z Depence
   const edgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color('#ffe6c8').multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0.42 });
-  GEMS.forEach(([cx, top, tip, wpx, z, ca, cb], i) => {
+  if (SHOW_GEMS) GEMS.forEach(([cx, top, tip, wpx, z, ca, cb], i) => {
     const [x, yTop] = px2(cx, top, z);
     const yTip = px2(cx, tip, z)[1];
     const w = wpx / F * (z - CAM.z);
