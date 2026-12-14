@@ -1,36 +1,41 @@
-// STRÁNKA PROJEKTU – otvorí sa po prílete kamery k LED s prácou.
-// Prvá obrazovka je priehľadná (vidno LED na festivale), scrollom sa vysunie panel s informáciami.
-// Hore vpravo „Späť na festival“, funguje aj Esc a tlačidlo Späť v prehliadači. Obsah: content.js -> works.
+// STRÁNKA PROJEKTU – otvorí sa, keď kamera dorazí k LED s prácou (udalosť festival:focus).
+// Prvá obrazovka je priehľadná (vidno LED na festivale), scrollom sa vysunie panel s informáciami (vstup maskou).
+// Odchod: horná lišta, šípky, Esc alebo „Späť na hlavný stage“ na konci. Obsah: content.js -> works.
 import { CONTENT } from './content.js';
+import { t, onLang } from './i18n.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ICON_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
+const ICON_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8M6 10v10h12V10"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6L10.4 6z"/></svg>';
 
 export function createProjectPage(rig) {
   const root = document.getElementById('project');
   const scroller = root.querySelector('.pj-scroll');
   const hero = root.querySelector('.pj-hero');
   const body = root.querySelector('.pj-body');
-  const exitBtn = root.querySelector('.pj-exit');
   const lb = createLightbox();
   let openId = null;
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root: scroller, threshold: 0.12 });
 
   function render(id) {
     const w = CONTENT.works[id];
     if (!w) return false;
     // názov je už na LED – na prvej obrazovke len výzva na scroll
-    hero.innerHTML = `<button class="pj-more" type="button">viac o projekte ↓</button>`;
+    hero.innerHTML = `<button class="pj-more" type="button">${esc(t('more'))} ${ICON_DOWN}</button>`;
     hero.querySelector('.pj-more').addEventListener('click', () => body.scrollIntoView({ behavior: 'smooth' }));
-    const meta = (w.meta ?? []).filter(([, v]) => v);
-    const imgs = [[w.image, w.title], ...(w.gallery ?? [])].filter(([src]) => src);
+    const meta = (w.meta ?? []).map(([k, v]) => [t(k), t(v)]).filter(([, v]) => v);
+    const imgs = [[w.image, t(w.title)], ...(w.gallery ?? []).map(([s, c]) => [s, t(c)])].filter(([src]) => src);
     body.innerHTML = `
-      <header><h2>${esc(w.title)}</h2><p class="pj-sub">${esc(w.sub)}</p></header>
-      ${meta.length ? `<dl class="pj-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-      <div class="pj-text">${(w.text ?? []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-      ${w.video ? `<p><a class="pj-video" href="${esc(w.video)}" target="_blank" rel="noopener">▶ Pozrieť video</a></p>` : ''}
-      ${imgs.length ? `<div class="pj-gallery">${imgs.map(([src, cap], i) => `<figure><button type="button" data-i="${i}" aria-label="Zväčšiť obrázok ${i + 1}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button>${cap && i ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
-      <p class="pj-end"><button class="pj-exit2" type="button">✕ Späť na festival</button></p>`;
+      <header class="rv"><h2>${esc(t(w.title))}</h2><p class="pj-sub">${esc(t(w.sub))}</p></header>
+      ${meta.length ? `<dl class="pj-meta rv">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+      <div class="pj-text rv">${(w.text ?? []).map((p) => `<p>${esc(t(p))}</p>`).join('')}</div>
+      ${w.video ? `<p class="rv"><a class="pj-video" href="${esc(w.video)}" target="_blank" rel="noopener">${ICON_PLAY}${esc(t('watch'))}</a></p>` : ''}
+      ${imgs.length ? `<div class="pj-gallery">${imgs.map(([src, cap], i) => `<figure class="rv"><button type="button" data-i="${i}" aria-label="${esc(t('zoom'))} ${i + 1}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button>${cap && i ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
+      <p class="pj-end"><button class="pj-back" type="button">${ICON_HOME}${esc(t('back'))}</button></p>`;
     body.querySelectorAll('.pj-gallery button').forEach((b) => b.addEventListener('click', () => lb.open(imgs, +b.dataset.i)));
-    body.querySelector('.pj-exit2').addEventListener('click', exit);
+    body.querySelector('.pj-back').addEventListener('click', () => rig.go('home'));
+    body.querySelectorAll('.rv').forEach((el) => io.observe(el));
     return true;
   }
 
@@ -40,9 +45,6 @@ export function createProjectPage(rig) {
     scroller.scrollTop = 0;
     root.hidden = false;
     requestAnimationFrame(() => root.classList.add('on'));
-    exitBtn.focus({ preventScroll: true });
-    // adresa projektu (dá sa poslať ďalej) + tlačidlo Späť v prehliadači
-    if (!history.state?.project) history.pushState({ project: id }, '', `?focus=${id}`);
   }
   function hide() {
     if (!openId) return;
@@ -51,20 +53,10 @@ export function createProjectPage(rig) {
     root.classList.remove('on');
     setTimeout(() => { if (!openId) root.hidden = true; }, 400);
   }
-  // odchod na festival: krok späť v histórii (ak sme ho pridali), inak len zmaž ?focus z adresy
-  function exit() {
-    if (history.state?.project) history.back();
-    else { history.replaceState(null, '', location.pathname); rig.unfocus(); }
-  }
 
-  exitBtn.addEventListener('click', exit);
   window.addEventListener('festival:focus', (e) => show(e.detail.id));
-  window.addEventListener('festival:unfocus', () => {
-    hide();
-    if (history.state?.project) history.back();
-    else if (location.search.includes('focus=')) history.replaceState(null, '', location.pathname);
-  });
-  window.addEventListener('popstate', () => { if (openId) rig.unfocus(); });
+  window.addEventListener('festival:unfocus', hide);
+  onLang(() => { if (openId) { const y = scroller.scrollTop; render(openId); body.querySelectorAll('.rv').forEach((el) => el.classList.add('in')); scroller.scrollTop = y; } });
   return { show, hide };
 }
 

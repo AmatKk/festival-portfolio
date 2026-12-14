@@ -23,40 +23,41 @@ export const CONFIG = {
   exposure: 1.0,
 
   // dav
-  crowdDensity: 0.55, // ľudí na m² v aréne a uličke (vyššie = ťažšie pre grafiku)
-  crowdMax: 60000,
+  crowdDensity: 0.75, // ľudí na m² v aréne a uličke (vyššie = ťažšie pre grafiku)
+  crowdMax: 75000,
+
+  // MÓLO a B-stage (metre sveta) – podľa referenčnej fotky v3_main_V3
+  runway: { halfWidth: 6.0, bstageY: 318, bstageR: 5.8 },
+
+  // STAGE PRE PRÁCE (mapa: x doprava, y k hlavnému stageu). rot = natočenie v radiánoch:
+  // 0.785 = ľavá strana (predok k uličke), -0.785 = pravá strana, ~3.14 = otočené k hlavnému stageu (spoločné dole).
+  // Ktorá práca kde: content.js -> order (mato = ľavé sloty, adam = pravé, joint = dolné). MMB má vlastné miesto (layout meta.mmb).
+  slots: {
+    mato: [[-56, 190, 0.785, [255, 255, 255]], 'mmb', [-56, 50, 0.785, [255, 90, 120]], [-56, -20, 0.785, [255, 170, 60]]],
+    adam: [[56, 175, -0.785, [60, 210, 255]], [56, 105, -0.785, [255, 170, 60]], [56, 35, -0.785, [140, 110, 255]]],
+    joint: [[-32, -64, 2.79, [255, 140, 60]], [32, -64, -2.79, [110, 170, 255]]],
+  },
 
   // kamera
   camera: {
-    fov: 50,
+    fov: 50, // vertikálne pri 16:9; užšie okná dostanú širší uhol, aby sa stage zmestil na šírku
     introHeight: 560, // výška kolmého pohľadu zhora
     introCenterY: 234, // stred záberu zhora (y na mape)
-    flyDuration: 8.0, // sekundy preletu zhora k mólu
-    // cesta pri scrollovaní: [x, výška, y na mape] – 0 = koniec móla, 1 = koniec uličky
-    scrollPath: [
-      [0, 9.9, 328.8],
-      [0, 11, 290],
-      [0, 12, 200],
-      [0, 13, 110],
-      [0, 14, 30],
-      [0, 16, -15],
-    ],
-    lookAt: [0, 21.6, 404], // stred hlavnej LED
-    maxYaw: 52, // stupne – koľko sa dá myšou otočiť k bočným stageom (stage sú pod 45°)
-    maxPitch: 5,
-    mouseDeadZone: 0.12, // stred obrazovky, kde sa myš neotáča (0..1)
-    mouseHoldSide: true, // na opačnú stranu sa kamera otočí, až keď kurzor prejde cez stred stránky
-    turnSmooth: 1.6, // nižšie = pomalšie, plynulejšie otáčanie
-    maxTurnSpeed: 16, // stupne/s – kamera sa nikdy neotočí rýchlejšie
-    mouseFastSpeed: 2.2, // obrazovky/s – rýchlejší pohyb myši sa ignoruje
-    mouseSettle: 0.4, // s – po rýchlom pohybe počká, kým myš zastane, až potom sa pomaly otočí
-    scrollSpeed: 0.0006,
-    wheelMaxStep: 120, // jedno cvaknutie kolieskom posunie najviac o toľkoto (px), trackpad nárazy sa orežú
-    moveSmooth: 16, // pohyb uličkou ide hneď za scrollom: scrolluješ = ide, prestaneš = do ~0,3 s zastane
-    maxMoveSpeed: 800, // m/s – strop je vysoko, aby kamera stíhala aj rýchly scroll a po ňom hneď zastala
-    // priblíženie práce: klik na LED bočného stageu (alebo prác na hlavnom stagei)
-    focusFill: 0.8, // koľko výšky/šírky obrazovky zaberie LED
-    focusDuration: 2.6, // s – dĺžka príletu/odletu
+    flyDuration: 7.0, // sekundy preletu zhora na hlavný stage
+    // HLAVNÝ STAGE – záber 1:1 s referenciou: [x, výška, y] kamery a bodu, kam sa pozerá
+    home: { pos: [0, 14.7, 269], look: [0, 13.6, 404] },
+    // detail LED (klik na stredovú LED) a príchod k práci: koľko výšky/šírky obrazovky zaberie LED
+    focusFill: 0.64,
+    // PRESUN medzi stageami: švih s prekmitom a zatrasením na konci
+    travel: {
+      minDur: 1.15, maxDur: 2.3, // s – podľa vzdialenosti
+      overshoot: 0.045, // koľko z dráhy prekmitne (strop overshootMax metrov)
+      overshootMax: 4.5,
+      turnOvershoot: 3.2, // stupne – prekmit otočenia
+      lift: 0.16, liftMax: 34, // oblúk nad davom (podiel dráhy, strop v m)
+      bank: 7, // stupne – náklon do zákruty
+      fovKick: 6, // stupne – rozšírenie záberu uprostred švihu
+    },
   },
 };
 

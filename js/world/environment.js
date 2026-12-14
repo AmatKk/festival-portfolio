@@ -13,7 +13,7 @@ export function buildEnvironment(scene, L) {
       fragmentShader: `varying vec3 vP;
         void main(){
           float h = max(vP.y, 0.0);
-          vec3 zen = vec3(0.004, 0.006, 0.018), hor = vec3(0.05, 0.04, 0.09);
+          vec3 zen = vec3(0.003, 0.004, 0.012), hor = vec3(0.03, 0.028, 0.052);
           vec3 c = mix(hor, zen, pow(h, 0.45));
           // teplá žiara festivalu/mesta za hlavným stageom (-Z)
           float back = max(-vP.z, 0.0);
@@ -37,7 +37,7 @@ export function buildEnvironment(scene, L) {
   scene.add(stars);
 
   scene.fog = new THREE.FogExp2(0x000000, 0.0016);
-  scene.fog.color.setRGB(0.05, 0.04, 0.085); // = farba oblohy pri horizonte (lineárne)
+  scene.fog.color.setRGB(0.03, 0.028, 0.05); // = farba oblohy pri horizonte (lineárne)
 
   // --- svetlo noci
   scene.add(new THREE.HemisphereLight(0x3a4a70, 0x0a0806, 0.35));
@@ -67,7 +67,7 @@ export function buildEnvironment(scene, L) {
   ctx.beginPath();
   for (let y = M.lane.y1; y >= M.lane.y0 - 10; y -= 5) ctx.lineTo(...toC(M.lane.wave * Math.sin(y / 40), y));
   ctx.stroke();
-  for (const s of M.side_stages) { ctx.beginPath(); ctx.ellipse(...toC(s.p[0] + s.dir * 22, s.p[1] - 22), 36 * k, 30 * k, 0, 0, 7); ctx.fill(); }
+  for (const s of M.side_stages) { ctx.beginPath(); ctx.ellipse(...toC(s.p[0] + Math.sin(s.rot) * 31, s.p[1] - Math.cos(s.rot) * 31), 36 * k, 30 * k, 0, 0, 7); ctx.fill(); }
   for (const [sx, sy] of M.small_stages) { ctx.beginPath(); ctx.ellipse(...toC(sx, sy - 14), 22 * k, 17 * k, 0, 0, 7); ctx.fill(); }
   // chodníky
   ctx.strokeStyle = '#3a352c'; ctx.lineWidth = 5 * k;

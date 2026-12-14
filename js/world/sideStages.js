@@ -1,7 +1,7 @@
-// BOČNÉ STAGE (45° k uličke) – každý ukazuje jednu prácu na LED. Poradie a obsah: content.js -> sideStageWorks.
+// STAGE PRE PRÁCE – každý ukazuje jednu prácu na LED. Miesta: config.js -> slots, poradie: content.js -> order.
+// Zoznam pripraví main.js do L.meta.side_stages ({ p, rot, col, work }).
 // Svetlá svietia len hore a na dav – nikdy cez LED.
 import * as THREE from 'three';
-import { CONTENT } from '../content.js';
 import { W } from '../config.js';
 import { ledMaterial } from './led.js';
 import { rng, uni, rgbArr, glowMat, beamMat } from '../util.js';
@@ -17,11 +17,11 @@ export async function buildSideStages(scene, L) {
 
   for (let i = 0; i < L.meta.side_stages.length; i++) {
     const s = L.meta.side_stages[i];
-    const id = CONTENT.sideStageWorks[i];
+    const id = s.work;
     const col = rgbArr(s.col);
     const g = new THREE.Group(); g.name = 'side_' + id;
     g.position.set(...W(s.p[0], s.p[1]));
-    g.rotation.y = s.dir * Math.PI / 4; // predok (+Z lokálne) smeruje k uličke a k divákom
+    g.rotation.y = s.rot; // predok (+Z lokálne) smeruje k uličke / k divákom
     const add = (mesh, x, y, z, sx, sy, sz) => { mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); g.add(mesh); return mesh; };
 
     add(new THREE.Mesh(box, std(0x1e1e24)), 0, 0.9, 0, 30, 1.8, 15); // deck
@@ -30,7 +30,8 @@ export async function buildSideStages(scene, L) {
     const led = new THREE.Mesh(new THREE.PlaneGeometry(16, 11), await ledMaterial('work:' + id));
     led.position.set(0, 8.2, -7.3); g.add(led);
     led.name = 'LED_work_' + id;
-    led.userData.work = id; // klikateľné -> priblíženie (rig.js)
+    led.userData.work = id; // klikateľné -> presun k práci (rig.js)
+    led.userData.front = new THREE.Vector3(Math.sin(s.rot), 0, Math.cos(s.rot));
     // rám, veže, strecha
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, 6.8, 0.6, 18, 0.6);
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, -6.8, 0.6, 18, 0.6);

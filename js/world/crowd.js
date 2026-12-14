@@ -65,7 +65,7 @@ function phoneDot() {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-export function makePhones(points, seed = 9, share = 0.03) {
+export function makePhones(points, seed = 9, share = 0.06) {
   const R = rng(seed);
   const pos = [];
   for (const [x, y] of points) if (R() < share) pos.push(x + uni(R, -0.3, 0.3), uni(R, 1.9, 2.3), -y + uni(R, -0.3, 0.3));
@@ -85,7 +85,7 @@ function zones(L) {
   z.push({ type: 'ell', cx: 0, cy: cy - 90.2, rx: 164.7, ry: 74.5, k: 1 });
   // ulička (vlní sa)
   z.push({ type: 'lane', y0: M.lane.y0, y1: M.lane.y1, hw: M.lane.width / 2, wave: M.lane.wave, k: 0.9 });
-  for (const s of M.side_stages) z.push({ type: 'ell', cx: s.p[0] + s.dir * 22, cy: s.p[1] - 22, rx: 33.3, ry: 27.5, k: 0.85 });
+  for (const s of M.side_stages) { const [fx, fy] = front(s); z.push({ type: 'ell', cx: s.p[0] + fx * 31, cy: s.p[1] + fy * 31, rx: 33.3, ry: 27.5, k: 0.85 }); }
   for (const [sx, sy] of M.small_stages) z.push({ type: 'ell', cx: sx, cy: sy - 14, rx: 19.6, ry: 14.9, k: 0.6 });
   return z;
 }
@@ -103,18 +103,21 @@ function bbox(zn) {
   return [zn.cx - zn.rx, zn.cy - zn.ry, zn.cx + zn.rx, zn.half ? zn.cy : zn.cy + zn.ry];
 }
 
+// predok stageu v mape (rot = rotation.y)
+export const front = (s) => [Math.sin(s.rot), -Math.cos(s.rot)];
+
 // miesta, kde nikto nestojí (mólo, B-stage, FOH, veže, bočné pódiá)
 function blocked(L, x, y) {
-  const M = L.meta, K = M.main_stage_scale, fy = M.main_stage_front_y;
-  if (Math.abs(x) < 3 * K + 1.5 && y > fy - 18 * K - 1 && y < fy + 1) return true; // mólo
-  if (Math.hypot(x, y - (fy - 23 * K)) < 5.5 * K + 1.5) return true; // B-stage
+  const M = L.meta, fy = M.main_stage_front_y, RW = CONFIG.runway;
+  if (Math.abs(x) < RW.halfWidth + 1.5 && y > RW.bstageY && y < fy + 1) return true; // mólo
+  if (Math.hypot(x, y - RW.bstageY) < RW.bstageR + 1.5) return true; // B-stage
   if (y > fy - 3) return true; // fosa pred stageom
   if (Math.abs(x - M.foh[0]) < 13 && Math.abs(y - M.foh[1]) < 7) return true; // FOH
   for (const t of L.delay_towers) if (Math.hypot(x - t.p[0], y - t.p[1]) < 4) return true;
   for (const t of L.light_towers) if (Math.hypot(x - t.p[0], y - t.p[1]) < 2.5) return true;
-  for (const s of M.side_stages) { // pódium 30×15 otočené o 45°
-    const dx = x - s.p[0], dy = y - s.p[1];
-    const u = (dx - s.dir * dy) / Math.SQRT2, w = (s.dir * dx + dy) / Math.SQRT2;
+  for (const s of M.side_stages) { // pódium 30×15 natočené o rot
+    const dx = x - s.p[0], dy = y - s.p[1], c = Math.cos(s.rot), n = Math.sin(s.rot);
+    const u = dx * c + dy * n, w = dx * n - dy * c;
     if (Math.abs(u) < 17 && Math.abs(w) < 9.5) return true;
   }
   for (const [sx, sy] of M.small_stages) if (Math.abs(x - sx) < 10 && Math.abs(y - sy) < 6) return true;
