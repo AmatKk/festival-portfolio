@@ -93,6 +93,9 @@ python -m http.server 8000
 
 ## Zverejnenie
 
+**Pred každým pushom spusti `python tools/stamp_version.py`.** Skript zapíše do `index.html` ku každému JS modulu, CSS, JSON a skenu MMB hash obsahu (`?v=…`). Zmenené súbory tak dostanú novú adresu a návštevník nedostane starú verziu z cache. GitHub Pages necháva súbory v cache 10 minút a moduly prehliadač drží aj dlhšie. Samotný `index.html` sa môže ešte do 10 minút zobrazovať starý.
+
+
 Stránka beží na GitHub Pages z vetvy `main` (root). Každý push na `main` sa do minúty prejaví na webe a nič netreba buildovať.
 
 ## Plánované

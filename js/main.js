@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CONFIG, W } from './config.js';
+import { ver } from './util.js';
 import { CONTENT } from './content.js';
 import { createRig } from './rig.js';
 import { createProjectPage } from './project.js';
@@ -53,7 +54,7 @@ const setLoad = (v) => {
   loadShown = Math.max(loadShown, Math.min(1, Math.max(0, v || 0)));
   if (bar) bar.style.width = `${Math.round(loadShown * 100)}%`;
 };
-const json = (u) => fetch(u).then((r) => r.json());
+const json = (u) => fetch(ver(u)).then((r) => r.json());
 
 // stage pre práce: sloty z config.js podľa poradia v content.js (MMB má vlastné miesto: config.js -> mmb)
 function planStages(L) {

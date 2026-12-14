@@ -57,3 +57,6 @@ export function instanced(geo, mat, items, fn) {
 }
 
 export const rgbArr = (a, k = 1) => new THREE.Color().setRGB(a[0] / 255 * k, a[1] / 255 * k, a[2] / 255 * k, THREE.SRGBColorSpace);
+
+// adresa s verziou obsahu (window.__V z tools/stamp_version.py) – prehliadač nevezme starú kópiu z cache
+export const ver = (u) => (window.__V?.[u] ? `${u}?v=${window.__V[u]}` : u);

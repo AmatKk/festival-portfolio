@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { W } from '../config.js';
-import { rng, uni } from '../util.js';
+import { rng, uni, ver } from '../util.js';
 import { makePeople } from './crowd.js';
 
 const deg = THREE.MathUtils.degToRad;
@@ -20,7 +20,7 @@ export async function buildMMB(scene, L, info, onProgress) {
   // GitHub Pages posiela GLB gzipnutý: e.total = komprimovaná veľkosť, e.loaded = rozbalené bajty.
   // Preto delíme väčšou z (total, skutočná veľkosť súboru z mmb_info.json) a orežeme na 0..1.
   const size = Math.max(info.glb_bytes || 0, 1);
-  const gltf = await new GLTFLoader().loadAsync('assets/models/mmb_scan.glb', (e) =>
+  const gltf = await new GLTFLoader().loadAsync(ver('assets/models/mmb_scan.glb'), (e) =>
     onProgress?.(Math.min(1, e.loaded / Math.max(e.total || 0, size))));
   const tl = new THREE.TextureLoader();
   const [projTex, bandTex] = await Promise.all([tl.loadAsync('assets/proj/mmb_projection.jpg'), tl.loadAsync('assets/proj/band.jpg')]);
