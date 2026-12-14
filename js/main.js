@@ -55,7 +55,7 @@ const setLoad = (v) => {
 };
 const json = (u) => fetch(u).then((r) => r.json());
 
-// stage pre práce: sloty z config.js podľa poradia v content.js (MMB má vlastné miesto)
+// stage pre práce: sloty z config.js podľa poradia v content.js (MMB má vlastné miesto: config.js -> mmb)
 function planStages(L) {
   const list = [];
   for (const g of ['mato', 'adam', 'joint']) {
@@ -68,6 +68,15 @@ function planStages(L) {
     });
   }
   L.meta.side_stages = list;
+  L.meta.mmb = CONFIG.mmb.p;
+  L.meta.mmb_rot = CONFIG.mmb.rot;
+  // okolie (stany, stromy, kamióny…) nesmie stáť v stageoch – uprace sa okolo nich
+  const free = [...list.map((s) => [s.p[0], s.p[1], 26]), [CONFIG.mmb.p[0], CONFIG.mmb.p[1] + 8, 34]];
+  const clear = (x, y) => !free.some(([fx, fy, r]) => Math.hypot(x - fx, y - fy) < r);
+  for (const [k, arr] of Object.entries(L)) {
+    if (k === 'meta' || k === 'paths' || !Array.isArray(arr)) continue;
+    L[k] = arr.filter((it) => (it.p ? clear(it.p[0], it.p[1]) : it.a && it.b ? clear(it.a[0], it.a[1]) && clear(it.b[0], it.b[1]) : true));
+  }
 }
 
 const updaters = [];
@@ -88,10 +97,8 @@ async function build() {
   try {
     const mmb = await buildMMB(scene, layout, mmbInfo, (v) => setLoad(0.35 + v * 0.6));
     updaters.push(mmb);
-    // zastávka MMB: pred štítom, štít sa pozerá k uličke (vľavo +45°)
-    const [fx, fy] = mmb.facadeMap, sg = Math.sign(layout.meta.mmb[0] || 1);
-    const f = [-sg * Math.SQRT1_2, -Math.SQRT1_2];
-    rig.addStop('mmb', () => ({ pos: new THREE.Vector3(...W(fx + f[0] * 23, fy + f[1] * 23, 6)), look: new THREE.Vector3(...W(fx, fy, 8.5)) }));
+    // zastávka MMB: pohľad z balkóna (miesto projektora), širší záber, nech je vidno aj boky nádvoria
+    if (mmb.balcony) rig.addStop('mmb', () => ({ pos: mmb.balcony.pos.clone(), look: mmb.balcony.look.clone(), fov: 64 }));
   } catch (e) {
     console.error('MMB sken sa nenačítal', e);
   }

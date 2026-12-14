@@ -1,29 +1,31 @@
-// STRÁNKA PROJEKTU – otvorí sa, keď kamera dorazí k LED s prácou (udalosť festival:focus).
-// Prvá obrazovka je priehľadná (vidno LED na festivale), scrollom sa vysunie panel s informáciami (vstup maskou).
-// Odchod: horná lišta, šípky, Esc alebo „Späť na hlavný stage“ na konci. Obsah: content.js -> works.
+// PROJEKT – keď kamera dorazí k LED s prácou (festival:focus), vľavo dole sa objaví „About the project“.
+// Klik ho rozvinie do panelu (rastie z tlačidla, krivka drawer), obsah sa scrolluje vo vnútri panelu.
+// Mimo panelu ostáva 3D: koliesko zoomuje stage, myš ním otáča. Zavretie: ✕, Esc (najprv panel), odchod z práce.
 import { CONTENT } from './content.js';
 import { t, onLang } from './i18n.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const ICON_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
 const ICON_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8M6 10v10h12V10"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9.6L10.4 6z"/></svg>';
 
 export function createProjectPage(rig) {
   const root = document.getElementById('project');
+  const more = root.querySelector('.pj-more');
+  const sheet = root.querySelector('.pj-sheet');
   const scroller = root.querySelector('.pj-scroll');
-  const hero = root.querySelector('.pj-hero');
   const body = root.querySelector('.pj-body');
   const lb = createLightbox();
-  let openId = null;
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root: scroller, threshold: 0.12 });
+  let openId = null, expanded = false;
+  // obsah panelu sa odhalí maskou postupne (60 ms rozostup), keď sa panel otvorí
+  const reveal = () => body.querySelectorAll('.rv').forEach((el, i) => {
+    el.style.transitionDelay = `${120 + Math.min(i, 6) * 60}ms`;
+    el.classList.add('in');
+  });
 
   function render(id) {
     const w = CONTENT.works[id];
     if (!w) return false;
-    // názov je už na LED – na prvej obrazovke len výzva na scroll
-    hero.innerHTML = `<button class="pj-more" type="button">${esc(t('more'))} ${ICON_DOWN}</button>`;
-    hero.querySelector('.pj-more').addEventListener('click', () => body.scrollIntoView({ behavior: 'smooth' }));
+    more.querySelector('span').textContent = t('more');
     const meta = (w.meta ?? []).map(([k, v]) => [t(k), t(v)]).filter(([, v]) => v);
     const imgs = [[w.image, t(w.title)], ...(w.gallery ?? []).map(([s, c]) => [s, t(c)])].filter(([src]) => src);
     body.innerHTML = `
@@ -35,29 +37,46 @@ export function createProjectPage(rig) {
       <p class="pj-end"><button class="pj-back" type="button">${ICON_HOME}${esc(t('back'))}</button></p>`;
     body.querySelectorAll('.pj-gallery button').forEach((b) => b.addEventListener('click', () => lb.open(imgs, +b.dataset.i)));
     body.querySelector('.pj-back').addEventListener('click', () => rig.go('home'));
-    body.querySelectorAll('.rv').forEach((el) => io.observe(el));
     return true;
+  }
+
+  function expand(on) {
+    if (!openId || on === expanded) return;
+    expanded = on;
+    root.classList.toggle('open', on);
+    document.body.dataset.drawer = on ? '1' : '';
+    more.setAttribute('aria-expanded', String(on));
+    sheet.inert = !on;
+    if (on) { scroller.scrollTop = 0; reveal(); requestAnimationFrame(() => sheet.querySelector('.pj-x').focus({ preventScroll: true })); }
+    else { body.querySelectorAll('.rv').forEach((el) => { el.style.transitionDelay = ''; el.classList.remove('in'); }); more.focus({ preventScroll: true }); }
   }
 
   function show(id) {
     if (!render(id)) return;
     openId = id;
-    scroller.scrollTop = 0;
     root.hidden = false;
     requestAnimationFrame(() => root.classList.add('on'));
   }
   function hide() {
     if (!openId) return;
+    expand(false);
     openId = null;
     lb.close();
     root.classList.remove('on');
     setTimeout(() => { if (!openId) root.hidden = true; }, 400);
   }
 
+  more.addEventListener('click', () => expand(true));
+  sheet.querySelector('.pj-x').addEventListener('click', () => expand(false));
+  // Esc zavrie najprv panel (capture – skôr než kamera odíde na hlavný stage)
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !expanded) return;
+    expand(false); e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
   window.addEventListener('festival:focus', (e) => show(e.detail.id));
   window.addEventListener('festival:unfocus', hide);
-  onLang(() => { if (openId) { const y = scroller.scrollTop; render(openId); body.querySelectorAll('.rv').forEach((el) => el.classList.add('in')); scroller.scrollTop = y; } });
-  return { show, hide };
+  onLang(() => { if (openId) { const y = scroller.scrollTop; render(openId); if (expanded) body.querySelectorAll('.rv').forEach((el) => el.classList.add('in')); scroller.scrollTop = y; } });
+  return { show, hide, expand };
 }
 
 // veľký náhľad: šípky ←/→, ✕, popis n/N, klávesy a swipe

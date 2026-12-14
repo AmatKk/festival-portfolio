@@ -26,20 +26,30 @@
   </button>
 </div>
 
+<button type="button" class="up-btn" data-i18n-label="upTitle" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M3 20h18" opacity=".5"/></svg>
+  <span data-i18n="up"></span>
+</button>
+
 <nav id="nav" class="nav" aria-label="Works" hidden>
-  <div class="nav-row">
-    <span class="nav-lab" data-i18n="martin"></span>
-    <ol class="nav-list" data-group="mato"></ol>
-    <button type="button" class="nav-home" data-id="home"></button>
-    <ol class="nav-list" data-group="adam"></ol>
-    <span class="nav-lab" data-i18n="adam"></span>
+  <div class="nav-scroll">
+    <div class="nav-rows">
+      <div class="nav-row">
+        <span class="nav-lab" data-i18n="martin"></span>
+        <ol class="nav-list" data-group="mato"></ol>
+        <button type="button" class="nav-home" data-id="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9h14v11M3 9l3-5h12l3 5M9 20v-6h6v6"/></svg><span></span></button>
+        <ol class="nav-list" data-group="adam"></ol>
+        <span class="nav-lab" data-i18n="adam"></span>
+      </div>
+      <div class="nav-row nav-row2">
+        <span class="nav-lab" data-i18n="joint"></span>
+        <ol class="nav-list" data-group="joint"></ol>
+      </div>
+      <span class="nav-ind" aria-hidden="true"></span>
+    </div>
   </div>
-  <div class="nav-row nav-row2">
-    <span class="nav-lab" data-i18n="joint"></span>
-    <ol class="nav-list" data-group="joint"></ol>
-  </div>
-  <span class="nav-ind" aria-hidden="true"></span>
 </nav>
+<p class="zoom-hint" hidden></p>
 
 <button type="button" class="arrow" data-dir="left" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg><span class="arrow-lab"></span></button>
 <button type="button" class="arrow" data-dir="right" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg><span class="arrow-lab"></span></button>
@@ -54,9 +64,10 @@
 
 <div id="tip" class="tip" hidden></div>
 <section id="project" class="project" hidden aria-label="Project">
-  <div class="pj-scroll">
-    <div class="pj-hero"></div>
-    <article class="pj-body"></article>
+  <button class="pj-more" type="button" aria-expanded="false" aria-controls="pj-sheet"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+  <div class="pj-sheet" id="pj-sheet" inert>
+    <button class="pj-x" type="button" data-i18n-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="pj-scroll"><article class="pj-body"></article></div>
   </div>
 </section>
 <div id="lightbox" class="lightbox" hidden role="dialog" aria-label="Image">

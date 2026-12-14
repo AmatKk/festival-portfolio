@@ -4,20 +4,38 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
 
 - **Úvod:** kolmý pohľad zhora (90°). „Enter“ alebo scroll spustí prelet nad davom na hlavný stage.
 - **Hlavný stage „Kryštál“** je postavený 1:1 podľa referencie `site/img/v3_main_V3.jpg`. Kryštály a hroty sú v `js/world/mainStage.js` zadané v pixeloch fotky a prepočítané cez kameru hlavného záberu (`config.js` → `camera.home`). Hlavná LED je rozdelená: vľavo Martin, vpravo Adam. Klik na ňu ju priblíži („O nás“).
-- **Pohyb:** voľný pohyb scrollom a myšou už nie je. Kamera stojí na zastávkach:
-  - z hlavného stageu vedú šípky **vľavo** na Martinove práce, **vpravo** na Adamove a **dole** na spoločné;
-  - v rade sa pokračuje rovnakým smerom, späť sa ide opačnou šípkou;
-  - na konci radu sa kamera len pruží.
+- **Rozloženie:** práce stoja v jednom rade s hlavným stageom, aby kamera nelietala po celom areáli.
+  - Martinove práce sú naľavo od hlavného stageu, Adamove napravo.
+  - Spoločné práce sú na druhej strane davu a pozerajú sa čelom na hlavný stage a rad prác.
+  - Miesta sú v `config.js` → `slots`, MMB má vlastné miesto `config.js` → `mmb`.
+- **Pohyb:** kamera stojí na zastávkach.
+  - Z hlavného stageu vedú šípky **vľavo** na Martinove práce, **vpravo** na Adamove a **dole** na spoločné.
+  - V rade sa pokračuje rovnakým smerom, späť sa ide opačnou šípkou. Na konci radu sa kamera len pruží.
   - Ovládanie: šípky na obrazovke aj na klávesnici, potiahnutie na mobile, klik na LED. Esc alebo Home vráti kameru na hlavný stage.
-- **Presun:** švih s oblúkom nad davom, náklonom do zákruty a rozšírením záberu. Na konci kamera prekmitne, trochu sa vráti a dosadne. Ladí sa v `config.js` → `camera.travel`. Pri `prefers-reduced-motion` ide len krátky plynulý presun.
+- **Priblíženie pri práci:** koliesko (na mobile roztiahnutie prstov) priblíži stage a pohyb myšou okolo neho otáča pohľad. Klávesy +/− robia to isté. Ladí sa v `config.js` → `camera.zoom`.
+- **Presun:** postavený podľa toho, ako animátori kamery robia prekmit v grafe kriviek.
+  - Je len jeden malý prekmit (~1 % dráhy, 0,25–1,6 m) a potom dosadnutie s plochnúcou krivkou, bez návratu pod cieľ.
+  - Otočenie kamery ide o kúsok za polohou (prekryv kanálov), takže pohyb má váhu.
+  - Pri bočnom presune sa pohľad mierne predbieha do smeru pohybu a kamera sa nakloní do zákruty.
+  - Nad davom je len nízky oblúk (najviac 7 m).
+  - Ladí sa v `config.js` → `camera.travel`. Pri `prefers-reduced-motion` ide len krátky plynulý presun.
 - **Horná lišta:**
-  - v strede je Hlavný stage;
-  - naľavo sú Martinove práce, napravo Adamove a pod tým spoločné;
-  - aktuálna zastávka je zvýraznená a zvýraznenie sa pri zmene natiahne a cvakne;
-  - klik na položku presunie kameru priamo tam.
-- **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vľavo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js`.
-- **Stránka projektu:** keď kamera dorazí k práci, okolie sa stlmí a vľavo dole je „About the project“. Scrollom sa vysunú texty, údaje a galéria (`js/project.js`). Každá zastávka má vlastnú adresu `?w=<id>` a funguje aj tlačidlo Späť v prehliadači.
-- **Nádvorie MMB:** reálny 3D sken a projekcia presne z miesta, odkiaľ sa reálne premietalo.
+  - V strede je výrazný **MAIN STAGE**. Je vždy orámovaný akcentom a keď na ňom stojíš, je plný.
+  - Naľavo sú Martinove práce, napravo Adamove a pod tým spoločné.
+  - Aktuálna zastávka je zvýraznená. Zvýraznenie sa pri zmene natiahne a cvakne a lišta ju dorolí do stredu.
+  - Keď sa lišta nezmestí, posúva sa do strán kolieskom alebo ťahaním myšou a okraje sa stmievajú.
+  - Klik na položku presunie kameru priamo tam.
+- **Up (vľavo hore):** vráti pohľad zhora z úvodu. Enter alebo scroll odtiaľ znova preletí na hlavný stage.
+- **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vpravo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js` a `js/ui.js`.
+- **Projekt:** keď kamera dorazí k práci, okolie sa stlmí a vľavo dole je „About the project“.
+  - Klik ho rozvinie do panelu s textami, údajmi a galériou (`js/project.js`).
+  - Panel sa scrolluje vo vnútri a mimo neho ostáva 3D (zoom, rozhliadanie).
+  - Zatvára sa krížikom alebo Esc.
+  - Každá zastávka má vlastnú adresu `?w=<id>` a funguje aj tlačidlo Späť v prehliadači.
+- **Nádvorie MMB:** celý reálny 3D sken vrátane balkóna, pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
+  - Osvetlenie je mäkké a bez viditeľných zdrojov.
+  - Projektor mimo obrazu nesvieti (three.js by tam inak svietil bielou).
+  - Sken sa exportuje skriptom `_build/mmb3d/export_mmb_full.py`.
 
 ## Spustenie lokálne
 
@@ -36,9 +54,9 @@ python -m http.server 8000
 | Čo | Súbor |
 |---|---|
 | Texty na LED (aj EN/SK), mená, skilly, práce, kto ich robil (`owner`) a poradie (`order`) | `js/content.js` |
-| Miesta stageov pre práce (sloty vľavo/vpravo/dole) | `js/config.js` → `slots` |
+| Miesta stageov pre práce (rad vľavo/vpravo, spoločné oproti) a MMB | `js/config.js` → `slots`, `mmb` |
 | Texty rozhrania (lišta, šípky, tlačidlá) | `js/i18n.js` |
-| Horná lišta, šípky, prepínač jazyka | `js/ui.js` |
+| Horná lišta, šípky, Up, prepínač jazyka, rada k zoomu | `js/ui.js` |
 | Obrázky prác a fotky | `assets/works/`, `assets/people/` (cestu zapíš do `content.js`) |
 | Farby, sila svetiel/bloomu, hustota davu, trasa a citlivosť kamery | `js/config.js` |
 | Rozmiestnenie areálu (stromy, stany, bary, bočné stage, MMB…) | `js/layout.json` |

@@ -32,6 +32,7 @@ export async function buildSideStages(scene, L) {
     led.name = 'LED_work_' + id;
     led.userData.work = id; // klikateľné -> presun k práci (rig.js)
     led.userData.front = new THREE.Vector3(Math.sin(s.rot), 0, Math.cos(s.rot));
+    led.userData.frameW = 34; led.userData.frameH = 21; // zastávka ukáže celý stage
     // rám, veže, strecha
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, 6.8, 0.6, 18, 0.6);
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, -6.8, 0.6, 18, 0.6);
@@ -52,7 +53,7 @@ export async function buildSideStages(scene, L) {
     g.add(glowPoints(bulbs, 0.9));
 
     // farebné svetlo na dav pred stageom
-    const spot = new THREE.SpotLight(col, 2.2e4, 110, 0.68, 0.7, 2);
+    const spot = new THREE.SpotLight(col, 2.2e4, 62, 0.5, 0.7, 2); // krátky dosah: nesmie svietiť na susedný stage ani na MMB
     spot.position.set(0, 16, 8); spot.target.position.set(0, 0, 32);
     g.add(spot, spot.target);
     // teplé svetlo na deck

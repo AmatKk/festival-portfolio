@@ -29,14 +29,16 @@ export const CONFIG = {
   // MÓLO a B-stage (metre sveta) – podľa referenčnej fotky v3_main_V3
   runway: { halfWidth: 6.0, bstageY: 318, bstageR: 5.8 },
 
-  // STAGE PRE PRÁCE (mapa: x doprava, y k hlavnému stageu). rot = natočenie v radiánoch:
-  // 0.785 = ľavá strana (predok k uličke), -0.785 = pravá strana, ~3.14 = otočené k hlavnému stageu (spoločné dole).
-  // Ktorá práca kde: content.js -> order (mato = ľavé sloty, adam = pravé, joint = dolné). MMB má vlastné miesto (layout meta.mmb).
+  // STAGE PRE PRÁCE (mapa: x doprava, y k hlavnému stageu). [x, y, rot, farba]; rot = natočenie v radiánoch:
+  // 0 = čelom k divákom (rad vedľa hlavného stageu), 3.14 = čelom k hlavnému stageu (spoločné na druhej strane davu).
+  // Ktorá práca kde: content.js -> order (mato = ľavé sloty, adam = pravé, joint = spoločné). 'mmb' = miesto nádvoria MMB.
   slots: {
-    mato: [[-56, 190, 0.785, [255, 255, 255]], 'mmb', [-56, 50, 0.785, [255, 90, 120]], [-56, -20, 0.785, [255, 170, 60]]],
-    adam: [[56, 175, -0.785, [60, 210, 255]], [56, 105, -0.785, [255, 170, 60]], [56, 35, -0.785, [140, 110, 255]]],
-    joint: [[-32, -64, 2.79, [255, 140, 60]], [32, -64, -2.79, [110, 170, 255]]],
+    mato: [[-118, 380, 0, [255, 255, 255]], 'mmb', [-206, 380, 0, [255, 90, 120]], [-246, 380, 0, [255, 170, 60]]],
+    adam: [[118, 380, 0, [60, 210, 255]], [158, 380, 0, [255, 170, 60]], [198, 380, 0, [140, 110, 255]]],
+    joint: [[-20, 192, 3.1416, [255, 140, 60]], [20, 192, 3.1416, [110, 170, 255]]],
   },
+  // nádvorie MMB v rade (stred nádvoria 9 m pred štítom), štít čelom k divákom
+  mmb: { p: [-161, 375], rot: 0 },
 
   // kamera
   camera: {
@@ -46,17 +48,27 @@ export const CONFIG = {
     flyDuration: 7.0, // sekundy preletu zhora na hlavný stage
     // HLAVNÝ STAGE – záber 1:1 s referenciou: [x, výška, y] kamery a bodu, kam sa pozerá
     home: { pos: [0, 14.7, 269], look: [0, 13.6, 404] },
-    // detail LED (klik na stredovú LED) a príchod k práci: koľko výšky/šírky obrazovky zaberie LED
-    focusFill: 0.64,
-    // PRESUN medzi stageami: švih s prekmitom a zatrasením na konci
+    // detail LED (klik na stredovú LED): koľko výšky/šírky obrazovky zaberie LED
+    focusFill: 0.8,
+    // zastávka pri práci: koľko obrazovky zaberie celý stage
+    stageFill: 0.92,
+    // PRESUN – ako kľúčovaná kamera: rozbeh, jeden prekmit a plynulé dosadnutie (rig.js -> channel)
     travel: {
-      minDur: 1.15, maxDur: 2.3, // s – podľa vzdialenosti
-      overshoot: 0.045, // koľko z dráhy prekmitne (strop overshootMax metrov)
-      overshootMax: 4.5,
-      turnOvershoot: 3.2, // stupne – prekmit otočenia
-      lift: 0.16, liftMax: 34, // oblúk nad davom (podiel dráhy, strop v m)
-      bank: 7, // stupne – náklon do zákruty
-      fovKick: 6, // stupne – rozšírenie záberu uprostred švihu
+      minDur: 1.2, maxDur: 2.6, // s – podľa vzdialenosti a otočenia
+      overshoot: 0.02, overshootMin: 0.25, overshootMax: 1.6, // prekmit polohy: podiel dráhy, min a max v metroch
+      turnOvershoot: 2.4, // stupne – najväčší prekmit otočenia
+      lift: 0.05, liftMax: 7, // oblúk nad davom (podiel dráhy, strop v m)
+      lead: 2.2, // stupne – pri presune do strany sa pohľad nadýchne do smeru pohybu
+      bank: 3, // stupne – náklon pri otáčaní
+    },
+    // PRIBLÍŽENIE na zastávke: koliesko / dva prsty; obzeranie myšou
+    zoom: {
+      max: 0.68, // najbližšie = 32 % pôvodnej vzdialenosti
+      minDist: 4, // m
+      wheel: 0.0011, // citlivosť kolieska
+      orbitYaw: 30, orbitPitch: 12, // stupne pri plnom priblížení
+      orbitBase: 0.12, // pri práci sa dá trochu obzerať aj bez priblíženia
+      smooth: 0.28, // s – vyhladenie (vyššie = pokojnejšie)
     },
   },
 };
