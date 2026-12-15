@@ -18,9 +18,10 @@ document.body.classList.add('revealing');
 // favicon z rovnakého znaku
 {
   const m = MARKS[id];
-  const pad = 26, w = m.w + pad * 2, h = 100 + pad * 2, s = Math.max(w, h);
-  const svg = markSVG(id, { color: '#f2efe8' }).replace(/viewBox="[^"]+"/, `viewBox="${-(s - m.w) / 2} ${-(s - 100) / 2} ${s} ${s}" xmlns="http://www.w3.org/2000/svg"`)
-    .replace('<title>', `<rect x="${-(s - m.w) / 2}" y="${-(s - 100) / 2}" width="${s}" height="${s}" rx="${s * 0.22}" fill="#05060a"/><title>`);
+  const x0 = m.x0 || 0, mw = m.w - x0, pad = 26, s = Math.max(mw, 100) + pad * 2;
+  const bx = x0 - (s - mw) / 2, by = -(s - 100) / 2;
+  const svg = markSVG(id, { color: '#f2efe8' }).replace(/viewBox="[^"]+"/, `viewBox="${bx} ${by} ${s} ${s}" xmlns="http://www.w3.org/2000/svg"`)
+    .replace('<title>', `<rect x="${bx}" y="${by}" width="${s}" height="${s}" rx="${s * 0.22}" fill="#05060a"/><title>`);
   const link = document.createElement('link');
   link.rel = 'icon'; link.type = 'image/svg+xml';
   link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
@@ -36,8 +37,11 @@ const EASE_OPEN = 'cubic-bezier(.76, 0, .24, 1)';
 export async function reveal() {
   const done = () => {
     root.classList.add('done');
+    // skutočný nadpis musí naskočiť hneď (bez prechodu priehľadnosti), aby nahradil letiacu kópiu
+    const intro = document.getElementById('intro');
+    if (intro) { intro.style.transition = 'none'; intro.classList.add('rv-in'); }
     document.body.classList.remove('revealing');
-    document.getElementById('intro')?.classList.add('rv-in');
+    if (intro) { void intro.offsetWidth; requestAnimationFrame(() => { intro.style.transition = ''; }); }
     dispatchEvent(new Event('festival:revealed'));
   };
   if (instant || reduce) { if (!instant) await wait(500); done(); return; }
@@ -59,13 +63,48 @@ export async function reveal() {
   root.classList.add('ld-open');
   await wait(380);
 
-  // roztiahnutie na celú obrazovku
+  // roztiahnutie na celú obrazovku + meno odletí dole na miesto nadpisu nad Enter
   const W = innerWidth + 4, H = innerHeight + 4;
+  const DUR = 1250;
   const anim = win.animate([
     { width: `${w0}px`, height: `${h0}px`, borderRadius: `${rad0}px` },
     { width: `${W}px`, height: `${H}px`, borderRadius: '0px' },
-  ], { duration: 1250, easing: EASE_OPEN, fill: 'forwards' });
+  ], { duration: DUR, easing: EASE_OPEN, fill: 'forwards' });
+  const fly = flyName(DUR);
   root.classList.add('ld-grow');
-  await anim.finished;
+  await Promise.all([anim.finished, fly.finished]);
   done();
+  fly.remove();
+}
+
+// Kópia nadpisu presne nad skutočným nadpisom (#intro h1), viditeľný len riadok s menom.
+// Štartuje zmenšená na mieste mena v načítavaní a dorastie na svoje miesto; potom ju nahradí skutočný nadpis.
+function flyName(dur) {
+  const src = root.querySelector('.ld-name b');
+  const h1 = document.querySelector('#intro h1');
+  const name = h1?.querySelector('.h1-name');
+  if (!src || !name) return { finished: Promise.resolve(), remove() {} };
+  const a = src.getBoundingClientRect(), hr = h1.getBoundingClientRect(), b = name.getBoundingClientRect();
+  const cs = getComputedStyle(h1);
+  const el = h1.cloneNode(true);
+  el.removeAttribute('data-i18n-html');
+  el.setAttribute('aria-hidden', 'true');
+  el.querySelector('.h1-2')?.style.setProperty('visibility', 'hidden');
+  Object.assign(el.style, {
+    position: 'fixed', left: `${hr.left}px`, top: `${hr.top}px`, width: `${hr.width}px`, margin: '0', zIndex: '11', pointerEvents: 'none',
+    font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, textAlign: cs.textAlign,
+    textShadow: cs.textShadow, color: cs.color, textWrap: 'balance',
+  });
+  // stred mena v kópii = stred mena v nadpise; mierka podľa výšky písma
+  const ox = b.left + b.width / 2 - hr.left, oy = b.top + b.height / 2 - hr.top;
+  el.style.transformOrigin = `${ox}px ${oy}px`;
+  const s = a.height / b.height;
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+  document.body.appendChild(el);
+  src.style.transition = 'none'; src.style.opacity = '0';
+  const an = el.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+    { transform: 'none' },
+  ], { duration: dur, easing: EASE_OPEN, fill: 'forwards' });
+  return { finished: an.finished, remove: () => el.remove() };
 }

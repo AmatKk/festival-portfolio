@@ -1,57 +1,66 @@
-<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>V&amp;Z logo – návrhy</title><style>
+<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>V&amp;Z logo – návrhy v2</title><style>
 @font-face{font-family:Goldman;font-weight:700;src:url(assets/fonts/goldman-bold.woff2) format('woff2')}
 @font-face{font-family:Goldman;font-weight:400;src:url(assets/fonts/goldman-regular.woff2) format('woff2')}
 :root{--ink:#f2efe8;--mute:#9e9ba6;--acc:#ff8a3c;--bg:#05060a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Bahnschrift,system-ui,sans-serif;padding:56px 64px 64px}
-header{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #ffffff1f;padding-bottom:22px;margin-bottom:40px}
-h1{font:700 44px/1 Goldman;margin:0;letter-spacing:.01em;text-transform:uppercase}
-header p{margin:0;color:var(--mute);max-width:52ch;text-align:right}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
-.col{display:grid;gap:12px;grid-template-rows:auto 300px 150px 150px auto}
+header{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #ffffff1f;padding-bottom:22px;margin-bottom:34px}
+h1{font:700 44px/1 Goldman;margin:0;text-transform:uppercase}
+h2{font:700 20px/1 Goldman;text-transform:uppercase;letter-spacing:.04em;margin:8px 0 20px;color:var(--mute)}
+header p{margin:0;color:var(--mute);max-width:56ch;text-align:right}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-bottom:48px}
+.col{display:grid;gap:12px;grid-template-rows:auto 280px 130px 130px auto;align-content:start}
 .lab{display:flex;gap:10px;align-items:baseline}
-.lab b{font:700 30px/1 Goldman;color:var(--acc)}
-.lab span{font:700 18px/1 Goldman;text-transform:uppercase;letter-spacing:.04em}
-.tile{border:1px solid #ffffff1a;border-radius:14px;display:grid;place-items:center;overflow:hidden;position:relative}
-.big .vz-mark{height:92px;color:var(--ink)}
+.lab b{font:700 28px/1 Goldman;color:var(--acc)}
+.lab span{font:700 17px/1 Goldman;text-transform:uppercase;letter-spacing:.04em}
+.tile{border:1px solid #ffffff1a;border-radius:14px;display:grid;place-items:center;overflow:hidden}
+.big .vz-mark{height:92px}
 .lock{display:flex;align-items:center;gap:16px}
-.lock .vz-mark{height:40px}
+.lock .vz-mark{height:38px}
 .lock .tx{display:grid;gap:5px}
-.lock .nm{font:700 15px/1 Goldman;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-.lock .ds{font:400 10px/1 Goldman;letter-spacing:.32em;text-transform:uppercase;color:var(--mute)}
+.lock .nm{font:700 14px/1 Goldman;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.lock .ds{font:400 9.5px/1 Goldman;letter-spacing:.32em;text-transform:uppercase;color:var(--mute)}
 .cream{background:var(--ink);color:#0b0b10}
 .cream .ds{color:#6b6872}
-.small{display:flex;gap:26px;align-items:end;justify-content:center}
+.small{display:flex;gap:24px;align-items:end;justify-content:center;margin-top:4px}
 .small div{display:grid;justify-items:center;gap:8px;color:var(--mute);font:11px Bahnschrift}
 .small .vz-mark{color:var(--ink)}
-.pv{display:inline-block;margin-top:10px;color:var(--acc);text-decoration:none;font:700 12px/1 Goldman;letter-spacing:.12em;text-transform:uppercase;border:1px solid #ff8a3c80;border-radius:8px;padding:9px 12px}.pv:hover{background:#ff8a3c;color:#120a04}
+.desc{color:#cfccd4;margin:6px 0 0;line-height:1.5}
+.pv{display:inline-block;margin-top:10px;color:var(--acc);text-decoration:none;font:700 12px/1 Goldman;letter-spacing:.12em;text-transform:uppercase;border:1px solid #ff8a3c80;border-radius:8px;padding:9px 12px}
+.pv:hover{background:var(--acc);color:#120a04}
+details{border-top:1px solid #ffffff1f;padding-top:18px;color:var(--mute)}
+summary{cursor:pointer;font:700 14px/1 Goldman;text-transform:uppercase;letter-spacing:.08em}
+.v1{display:flex;gap:40px;padding:24px 0;flex-wrap:wrap}
+.v1 div{display:grid;gap:10px;justify-items:center}
+.v1 .vz-mark{height:44px;color:var(--ink)}
+footer{margin-top:28px;color:var(--mute);border-top:1px solid #ffffff1f;padding-top:18px;display:flex;justify-content:space-between}
 @media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}body{padding:28px}header{display:block}header p{text-align:left;margin-top:14px}}
 @media (max-width:640px){.grid{grid-template-columns:1fr}}
-.desc{color:#cfccd4;margin:4px 0 0;line-height:1.5}
-footer{margin-top:40px;color:var(--mute);border-top:1px solid #ffffff1f;padding-top:18px;display:flex;justify-content:space-between}
 </style></head><body>
-<header><h1>Valentko &amp; Zvolenský<br>logo – návrhy</h1>
-<p>Monogram V+Z kreslený na mieru, písmo zápisu Goldman (rovnaké ako nadpisy na webe). Každý návrh: veľký znak, zápis na tmavom a krémovom, malé veľkosti (favicon 16–32 px).</p></header>
-<div class="grid" id="g"></div>
-<footer><span>Inšpirácia: EKLA, huni, SPOT, Light, fuse, hive, Light Forms</span><span>15. 12. 2026 · v1</span></footer>
+<header><h1>Valentko &amp; Zvolenský<br>logo – návrhy v2</h1>
+<p>Podľa výberu z v1: V ako lúč (z B) s novým Z a prerez (z C), ktorý je lúčom a rozširuje sa. Každý návrh: veľký znak, zápis na tmavom a krémovom, malé veľkosti.</p></header>
+<main id="g"></main>
+<details><summary>Návrhy v1 (pre porovnanie)</summary><div class="v1" id="v1"></div></details>
+<footer><span>Inšpirácia: EKLA, huni, SPOT, Light, fuse, hive, Light Forms</span><span>15. 12. 2026 · v2</span></footer>
 <script type="module">
-import { MARKS, markSVG } from './js/logo.js';
+import { MARKS, BOARD, markSVG } from './js/logo.js';
 const D = {
-  a: 'Pravé rameno V plynule prejde do vrchnej linky Z. Jeden ťah pre dvoch ľudí, ako ligatúry fuse/hive. Najčistejší, funguje aj ako favicon.',
-  b: 'V je kužeľ svetla, ktorý vychádza z bodu (ako lúč pri EKLA a prechod pri huni). Z je pevné. Najviac „svetelný dizajn“, v malej veľkosti sa lúč stráca.',
-  c: 'Plné V a Z prereže šikmá štrbina, ako keď cez písmená prejde ostrý lúč (SPOT, Light). Výrazné a ťažké, dobre sa animuje.',
-  d: 'Jedna súvislá tenká čiara V→Z s bodom na konci, ako laserová kresba. V intre sa nakreslí sama. Najľahší, na tlač slabší.',
+  b1: 'Vodorovné linky Z sú pevné, diagonála je druhý lúč. Je úzka hore vpravo a dolu doľava sa rozširuje a slabne, takže odráža kužeľ V.',
+  b2: 'Z je len obrys, ako maska pri projekčnom mappingu, a V je lúč, ktorý ju nasvecuje. Najľahšie Z, v malej veľkosti tenké.',
+  b3: 'Z ako šablóna (stencil) na flightcase. Štrbiny oddeľujú linky od diagonály. Pevné a technické oproti mäkkému V.',
+  b4: 'Pevná je len diagonála Z. Vrchná a spodná linka sú lúče, ktoré vychádzajú z jej koncov, rozširujú sa a slabnú. Celý znak je zo svetla.',
+  c1: 'Prerez je klin: zľava je takmer neviditeľný, doprava sa rozširuje. Je to čistý negatív bez svetla a v malej veľkosti funguje najlepšie.',
+  c2: 'Ten istý klin svieti a za Z pokračuje von ako lúč (EKLA). Svetlo akoby prešlo cez písmená.',
+  c3: 'Vodorovný lúč z bodu (objektív) naľavo prejde stredom oboch písmen a rozširuje sa. Odkaz na projekciu a mapping.',
 };
-const lock = (id, cls='') => `<div class="lock">${markSVG(id)}<div class="tx"><span class="nm">Valentko &amp; Zvolenský</span><span class="ds">Light · Video · VFX</span></div></div>`;
-document.getElementById('g').innerHTML = Object.entries(MARKS).map(([id, m]) => `
-  <section class="col">
-    <div class="lab"><b>${id.toUpperCase()}</b><span>${m.name}</span></div>
-    <div class="tile big">${markSVG(id)}</div>
-    <div class="tile">${lock(id)}</div>
-    <div class="tile cream">${lock(id)}</div>
-    <div>
-      <div class="small">${[48,32,20,16].map(s=>`<div><span style="height:${s}px;display:flex">${markSVG(id).replace('class="vz-mark"',`class="vz-mark" style="height:${s}px"`)}</span>${s}px</div>`).join('')}</div>
-      <p class="desc">${D[id]}</p><a class="pv" href="./?logo=${id}">Pozri v intre webu →</a>
-    </div>
-  </section>`).join('');
+const lock = (id) => `<div class="lock">${markSVG(id)}<div class="tx"><span class="nm">Valentko &amp; Zvolenský</span><span class="ds">Light · Video · VFX</span></div></div>`;
+const col = (id) => `<section class="col">
+  <div class="lab"><b>${id.toUpperCase()}</b><span>${MARKS[id].name}</span></div>
+  <div class="tile big">${markSVG(id)}</div>
+  <div class="tile">${lock(id)}</div>
+  <div class="tile cream">${lock(id)}</div>
+  <div><div class="small">${[48,32,20,16].map(s=>`<div><span style="height:${s}px;display:flex">${markSVG(id).replace('class="vz-mark"',`class="vz-mark" style="height:${s}px"`)}</span>${s}px</div>`).join('')}</div>
+  <p class="desc">${D[id]}</p><a class="pv" href="./?logo=${id}">Pozri v intre webu →</a></div></section>`;
+document.getElementById('g').innerHTML = Object.entries(BOARD.v2).map(([t, ids]) => `<h2>${t}</h2><div class="grid">${ids.map(col).join('')}</div>`).join('');
+document.getElementById('v1').innerHTML = BOARD.v1.map(id => `<div>${markSVG(id)}<span>${id.toUpperCase()} ${MARKS[id].name}</span></div>`).join('');
 </script></body></html>

@@ -116,11 +116,13 @@ body[data-mode="intro"] .arrow, body[data-mode="fly"] .arrow { display: none; }
 
 /* --- úvod */
 .intro { position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%); z-index: 3; text-align: center; transition: opacity .8s, filter .8s; text-shadow: 0 2px 18px #000; }
-.intro h1 { margin: 0 0 24px; font-family: var(--head); font-size: clamp(24px, 4.1vw, 64px); line-height: 1.02; text-wrap: balance; letter-spacing: 0; text-transform: uppercase; font-weight: 700; }
-/* po odhalení: nadpis vyjde spod masky, tlačidlo dobehne */
+.intro h1 { margin: 0 0 24px; font-family: var(--head); font-size: min(clamp(24px, 4.1vw, 64px), calc((100vw - 32px) / 15.2)); line-height: 1.02; text-wrap: balance; letter-spacing: 0; text-transform: uppercase; font-weight: 700; }
+/* meno je vždy na jednom riadku (šírka 14,9 em) – na neho doletí meno z načítavania (js/reveal.js) */
+.intro h1 .h1-name { white-space: nowrap; }
+/* po odhalení: meno už stojí, „portfolio“ vyjde spod masky, tlačidlo dobehne */
 body.revealing .intro { opacity: 0; }
-.intro.rv-in h1 { animation: rv-up .95s var(--ease-out) both .05s; }
-.intro.rv-in button, .intro.rv-in .hint { animation: rv-fade .7s var(--ease-out) both .45s; }
+.intro.rv-in .h1-2 { display: inline-block; animation: rv-up .8s var(--ease-out) both; }
+.intro.rv-in button, .intro.rv-in .hint { animation: rv-fade .7s var(--ease-out) both .3s; }
 @keyframes rv-up { from { clip-path: inset(0 0 100% 0); transform: translateY(.35em); } to { clip-path: inset(0 0 -10% 0); transform: none; } }
 @keyframes rv-fade { from { opacity: 0; filter: blur(6px); } }
 .intro button { font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #0a0a0e; background: var(--ink); border: 0; border-radius: 10px; padding: 13px 34px; cursor: pointer; transition: background-color .2s, transform .15s; }
@@ -218,7 +220,7 @@ body.dragging #scene { cursor: grabbing; }
 .ld-mark { display: flex; }
 .ld-mark .vz-mark { height: 34px; width: auto; overflow: visible; }
 .ld-name { display: grid; gap: 6px; max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .65s var(--ease-out); }
-.ld-name b { font: 700 15px/1 var(--head); letter-spacing: .06em; text-transform: uppercase; }
+.ld-name b { font: 700 15px/1 var(--head); letter-spacing: 0; text-transform: uppercase; } /* rovnaké ako nadpis, aby prelet sedel */
 .ld-name i { font: 400 9.5px/1 var(--head); font-style: normal; letter-spacing: .32em; text-transform: uppercase; color: var(--mute); }
 .ld-name b, .ld-name i { transform: translateX(-12px); opacity: 0; transition: transform .65s var(--ease-out), opacity .5s; }
 .loading.ld-loaded .ld-lock { gap: 16px; }

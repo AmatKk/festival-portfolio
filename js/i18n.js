@@ -6,7 +6,7 @@ let lang = q === 'sk' || q === 'en' ? q : (localStorage.getItem(KEY) === 'sk' ? 
 
 export const UI = {
   title: { en: 'Valentko & Zvolenský – portfolio', sk: 'Valentko & Zvolenský – portfólio' },
-  introTitle: { en: 'Valentko & Zvolenský<br>portfolio', sk: 'Valentko & Zvolenský<br>portfólio' },
+  introTitle: { en: '<span class="h1-name">Valentko &amp; Zvolenský</span><br><span class="h1-2">portfolio</span>', sk: '<span class="h1-name">Valentko &amp; Zvolenský</span><br><span class="h1-2">portfólio</span>' },
   enter: { en: 'Enter', sk: 'Vstúpiť' },
   orScroll: { en: 'or scroll', sk: 'alebo scrolluj' },
   loading: { en: 'loading the festival…', sk: 'načítavam festival…' },
