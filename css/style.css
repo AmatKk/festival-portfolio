@@ -439,3 +439,14 @@ body[data-at="about"] .zoom-hint { bottom: 140px; }
 @media (hover: hover) and (pointer: fine) { .pd-x:hover svg { transform: translateY(-2px); } .pd-x svg { transition: transform .3s var(--ease-out); } }
 @media (max-width: 820px) { .nav { width: calc(100vw - 20px); } .nav-row2 { grid-template-columns: 0 minmax(0, 1fr) 0; } }
 @media (max-width: 640px) { .pd-x { top: auto; bottom: 18px; right: 14px; } .pd-watch { right: 80px; } }
+
+/* --- About tlačidlo zvýraznené: plná akcentová farba, žiara, pri príchode dvakrát svetelný kruh */
+.pj-more { background: var(--acc); color: #160b04; border-color: transparent; font-weight: 700; font-size: 13px; padding: 13px 20px; gap: 10px;
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 34px rgba(255, 138, 60, .38), 0 0 0 1px rgba(255, 190, 140, .5) inset; transition: background-color .2s, box-shadow .2s, opacity .2s; }
+.pj-more svg { stroke-width: 2; }
+@media (hover: hover) and (pointer: fine) { .pj-more:hover { background: #ffa25e; border-color: transparent; box-shadow: 0 12px 40px rgba(255, 138, 60, .5), 0 0 0 1px rgba(255, 210, 170, .6) inset; } }
+.pj-more:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.pj-more::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 0 rgba(255, 138, 60, .55); }
+.project.on .pj-more::after { animation: pj-ping 1.6s var(--ease-out) .9s 2; }
+@keyframes pj-ping { from { box-shadow: 0 0 0 0 rgba(255, 138, 60, .55); } to { box-shadow: 0 0 0 16px rgba(255, 138, 60, 0); } }
+@media (prefers-reduced-motion: reduce) { .project.on .pj-more::after { animation: none; } }
