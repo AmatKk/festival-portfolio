@@ -108,6 +108,16 @@ export function createRig(camera, dom) {
     for (const p of pts) { const d = p.clone().sub(center); w = Math.max(w, Math.abs(d.dot(right)) * 2); h = Math.max(h, Math.abs(d.y) * 2); }
     const fw = mesh.userData.frameW;
     if (fw) { w = Math.max(w, fw); h = Math.max(h, mesh.userData.frameH ?? 0); }
+    if (mesh.userData.row && C.row) {
+      // stage v rade: kamera vždy na priamke radu (rovnaká hĺbka a výška), záber sa doladí objektívom
+      const dist = (-C.row.eyeY - center.z) / n.z;
+      const pos = center.clone().addScaledVector(n, dist);
+      pos.y = C.row.eyeH;
+      const vNeed = Math.atan(h / 2 / dist / C.stageFill), hNeed = Math.atan(w / 2 / dist / C.stageFill);
+      const fov = Math.min(100, THREE.MathUtils.radToDeg(2 * Math.max(vNeed, Math.atan(Math.tan(hNeed) / camera.aspect))));
+      const look = center.clone().setY(center.y - 0.6);
+      return { pos, quat: quatLooking(pos, look), look, fov };
+    }
     const fov = baseFov(camera.aspect);
     const vf = deg(fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
     const dist = Math.max(h / 2 / Math.tan(vf), w / 2 / Math.tan(hf)) / (fw ? C.stageFill : C.focusFill);
@@ -119,7 +129,7 @@ export function createRig(camera, dom) {
     if (id === 'top') return { pos: topPos.clone(), quat: topQuat.clone(), look: topLook.clone(), fov: baseFov(camera.aspect), noZoom: true };
     if (custom[id]) {
       const c = custom[id]();
-      return { pos: c.pos, quat: quatLooking(c.pos, c.look), look: c.look, fov: baseFov(camera.aspect, c.fov ?? C.fov), via: c.via };
+      return { pos: c.pos, quat: quatLooking(c.pos, c.look), look: c.look, fov: baseFov(camera.aspect, c.fov ?? C.fov), via: c.via, lane: c.lane };
     }
     const mesh = ledOf(id);
     if (!mesh) return null;
@@ -135,7 +145,17 @@ export function createRig(camera, dom) {
   // kamera ide ponad strechy, zostúpi do nádvoria a až potom cúvne na miesto. Pri odchode rovnakou cestou späť.
   function travel(to, from) {
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone();
-    const via = [...(from?.via ? [...from.via].reverse() : []), ...(to.via ?? [])];
+    // lane: zastávka sa smie dosiahnuť len po priamke (MMB – kamera nesmie prejsť stenou nádvoria).
+    // Keď štart nie je na priamke, kamera najprv dôjde na priamku kus vedľa a zvyšok ide čisto bokom.
+    const laneVia = (pose, other, out) => {
+      if (!pose?.lane) return [];
+      const ax = pose.lane.axis, rel = other.clone().sub(pose.pos), along = rel.dot(ax);
+      if (rel.clone().addScaledVector(ax, -along).length() < 0.5) return [];
+      const sg = Math.sign(along) || 1;
+      const pts = [pose.pos.clone().addScaledVector(ax, sg * pose.lane.dist), pose.pos.clone().addScaledVector(ax, sg * pose.lane.dist * 0.55)];
+      return out ? pts.reverse() : pts;
+    };
+    const via = [...(from?.via ? [...from.via].reverse() : []), ...laneVia(from, to.pos, true), ...laneVia(to, p0, false), ...(to.via ?? [])];
     const curve = via.length ? new THREE.CatmullRomCurve3([p0, ...via, to.pos.clone()], false, 'centripetal') : null;
     const dirV = new THREE.Vector3().subVectors(to.pos, p0);
     const dist = curve ? curve.getLength() : dirV.length();
@@ -154,7 +174,8 @@ export function createRig(camera, dom) {
       dur: rm ? 0.5 : clamp(T.minDur + dist / 220 + angle / Math.PI * 0.5, T.minDur, T.maxDur),
       oP: rm || curve || dist < 0.5 ? 0 : clamp(dist * T.overshoot, T.overshootMin, T.overshootMax) / dist, // v stiesnenom priestore bez prekmitu
       oR: rm || angle < deg(4) ? 0 : clamp(angle * 0.03, deg(T.turnOvershoot * 0.3), deg(T.turnOvershoot)) / angle,
-      lift: rm || curve ? 0 : Math.min(T.liftMax, dist * T.lift),
+      // v rovnakej výške (napr. v rade stageov) bez oblúka: presun ide čisto po jednej osi
+      lift: rm || curve || Math.abs(dirV.y) < 0.5 ? 0 : Math.min(T.liftMax, dist * T.lift),
       lead: rm ? 0 : deg(T.lead) * clamp(lateral / 40, -1, 1) * (Math.abs(f0.y) < 0.6 ? 1 : 0),
       bank: rm || curve ? 0 : deg(T.bank) * Math.sign(turn) * clamp(angle / deg(70), 0, 1),
     };

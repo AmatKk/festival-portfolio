@@ -33,6 +33,7 @@ export async function buildSideStages(scene, L) {
     led.userData.work = id; // klikateľné -> presun k práci (rig.js)
     led.userData.front = new THREE.Vector3(Math.sin(s.rot), 0, Math.cos(s.rot));
     led.userData.frameW = 34; led.userData.frameH = 21; // zastávka ukáže celý stage
+    led.userData.row = Math.abs(s.rot) < 0.01; // stage v rade s hlavným stageom (kamera na spoločnej priamke)
     // rám, veže, strecha
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, 6.8, 0.6, 18, 0.6);
     for (const x of [-15.5, 15.5]) add(new THREE.Mesh(box, std(0x34343c)), x, 9, -6.8, 0.6, 18, 0.6);

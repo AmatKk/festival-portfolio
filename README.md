@@ -36,7 +36,9 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
 - **Nádvorie MMB:** celý reálny 3D sken bez orezania (aj s vežou), pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
   - Na štíte beží slučka zo skutočných rendrov mappingu (`assets/proj/mmb_mapping.mp4` a `.webm`, 44 s z AH/D/TTDMT Final). Obraz siaha od vrcholu štítu po vrch dverí (`PROJ.down` v `js/world/mmb.js`).
   - Veža je nasvietená zdola teplým svetlom a nádvorie má jemné svetlo zhora, aby nebolo úplne tmavé.
-  - Kamera ide do nádvoria ponad strechy, zostúpi pred balkón a až potom naň cúvne. Nikdy tak neprejde cez stenu (body trasy `via` v `js/world/mmb.js`).
+  - Balkón leží na tej istej priamke a v tej istej výške ako kamery všetkých stageov v rade (`config.js` → `camera.row`). Presun medzi radnicou a susedmi je preto čisto do strany, bez stúpania a bez pohybu dopredu či dozadu.
+  - Všetko za balkónom (zadná stena) je zo skenu vyrezané, ostali len stĺpy balkóna. Zvonka je tak nádvorie otvorené do festivalu.
+  - Z miesta mimo radu (hlavný stage, spoločné práce) kamera najprv dôjde na priamku vedľa radnice a dovnútra ide bokom (`lane` v `js/rig.js`).
   - Osvetlenie je mäkké a bez viditeľných zdrojov.
   - Projektor mimo obrazu nesvieti (three.js by tam inak svietil bielou).
   - Sken sa exportuje skriptom `_build/mmb3d/export_mmb_raw.py`.

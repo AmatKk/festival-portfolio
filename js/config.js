@@ -54,6 +54,10 @@ export const CONFIG = {
     focusFill: 0.8,
     // zastávka pri práci: koľko obrazovky zaberie celý stage
     stageFill: 0.92,
+    // RAD STAGEOV (Martin aj Adam) má kameru na jednej priamke a v jednej výške = výška balkóna na nádvorí MMB.
+    // Presun medzi prácami v rade je tak čisto do strany (bez stúpania a bez pohybu dopredu/dozadu).
+    // eyeY = hĺbka kamier v mape (LED stageov v rade je na y 387.3), eyeH = výška očí (mmb.js ju spresní podľa skenu)
+    row: { eyeY: 362.8, eyeH: 5.4 },
     // PRESUN – ako kľúčovaná kamera: rozbeh, jeden prekmit a plynulé dosadnutie (rig.js -> channel)
     travel: {
       minDur: 1.2, maxDur: 2.6, // s – podľa vzdialenosti a otočenia

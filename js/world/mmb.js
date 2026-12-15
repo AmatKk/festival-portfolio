@@ -4,7 +4,7 @@
 // Svetlo je mäkké a neviditeľné (žiadne svietiace gule): teplé rozptýlené svetlo zhora + slabé pri štíte.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { W } from '../config.js';
+import { CONFIG, W } from '../config.js';
 import { rng, uni, ver } from '../util.js';
 import { makePeople } from './crowd.js';
 
@@ -51,9 +51,17 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   const pivot = new THREE.Vector3(f[0] + nh.x * 9, info.ground_y, f[2] + nh.y * 9);
   const outer = new THREE.Group(); outer.name = 'MMB';
   outer.userData.video = video;
-  outer.position.set(...W(L.meta.mmb[0], L.meta.mmb[1]));
-  // štít sa pozerá smerom L.meta.mmb_rot (0 = k divákom, ako stage v rade)
-  outer.rotation.y = (L.meta.mmb_rot ?? 0) - Math.atan2(nh.x, nh.y);
+  // Natočenie a poloha podľa balkóna (Camera_Main): kamera na balkóne sa pozerá presne ako kamery v rade stageov
+  // (smer k hlavnému stageu = mapa +y) a stojí na ich priamke (config.js -> camera.row), v x na mieste MMB.
+  // Prechod k MMB je tak čistý posun do strany.
+  const cf = info.camera_main.forward, cp = info.camera_main.pos;
+  const th = Math.PI - Math.atan2(cf[0], cf[2]);
+  outer.rotation.y = th;
+  const vx = cp[0] - pivot.x, vz = cp[2] - pivot.z;
+  const rx = vx * Math.cos(th) + vz * Math.sin(th), rz = -vx * Math.sin(th) + vz * Math.cos(th);
+  const [mx, , ] = W(L.meta.mmb[0], 0);
+  outer.position.set(mx - rx, 0, -CONFIG.camera.row.eyeY - rz);
+  CONFIG.camera.row.eyeH = cp[1] - info.ground_y; // výška balkóna nad nádvorím = výška kamier celého radu
   const inner = new THREE.Group(); inner.position.copy(pivot).negate();
   outer.add(inner);
   inner.add(gltf.scene);
@@ -73,6 +81,26 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   });
   scene.add(outer);
   outer.updateMatrixWorld(true);
+
+  // ZADNÁ STENA PREČ: všetko za balkónom (za rovinou kamery) sa zo skenu vyreže, ostanú stĺpy balkóna pred kamerou.
+  // Kamera tak príde z radu stageov bokom priamo na balkón a nič neprechádza stenou.
+  {
+    const fh = new THREE.Vector2(cf[0], cf[2]).normalize();
+    const inv = new THREE.Matrix4().copy(inner.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(), c3 = new THREE.Vector3();
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh || !o.geometry.index) return;
+      const g = o.geometry, pa = g.attributes.position, idx = g.index, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      const keep = [];
+      for (let t = 0; t < idx.count; t += 3) {
+        a.fromBufferAttribute(pa, idx.getX(t)).applyMatrix4(mw);
+        b.fromBufferAttribute(pa, idx.getX(t + 1)).applyMatrix4(mw);
+        c3.fromBufferAttribute(pa, idx.getX(t + 2)).applyMatrix4(mw);
+        const mx2 = (a.x + b.x + c3.x) / 3 - cp[0], mz2 = (a.z + b.z + c3.z) / 3 - cp[2];
+        if (mx2 * fh.x + mz2 * fh.y >= 0.3) keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2));
+      }
+      g.setIndex(keep);
+    });
+  }
 
   // --- projektor
   const vfov = cam ? cam.fov : 37.8; // vertikálne FOV kamery projektora (obraz 9:16)
@@ -156,14 +184,9 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   let balcony = null;
   if (cam) {
     const p = cam.getWorldPosition(new THREE.Vector3());
-    const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
-    const facadeW = inner.localToWorld(new THREE.Vector3(f[0], f[1], f[2]));
-    const pos = p.clone().addScaledVector(fw, 0.4).add(new THREE.Vector3(0, 0.25, 0));
-    // trasa dovnútra bez prechodu cez steny: vysoko nad stredom nádvoria -> dole do nádvoria pred balkónom -> cúvnuť na balkón
-    const ground = outer.position.y;
-    const high = outer.position.clone().setY(ground + 34);
-    const court = pos.clone().addScaledVector(fw, 8);
-    balcony = { pos, look: facadeW, via: [high, court] };
+    // presne miesto projektora; pohľad smerom projektora (s jeho sklonom), takže obraz na štíte je v strede záberu
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
+    balcony = { pos: p.clone(), look: p.clone().addScaledVector(dir, 20) };
   }
   // video do plátna len keď je kamera blízko (inak zbytočné nahrávanie textúry do GPU)
   let lastT = -1;

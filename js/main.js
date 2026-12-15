@@ -98,8 +98,8 @@ async function build() {
   try {
     const mmb = await buildMMB(scene, layout, mmbInfo, (v) => setLoad(0.35 + v * 0.6), camera);
     updaters.push(mmb);
-    // zastávka MMB: pohľad z balkóna (miesto projektora), širší záber, nech je vidno aj boky nádvoria
-    if (mmb.balcony) rig.addStop('mmb', () => ({ pos: mmb.balcony.pos.clone(), look: mmb.balcony.look.clone(), fov: 64, via: mmb.balcony.via.map((v) => v.clone()) }));
+    // zastávka MMB: pohľad z balkóna (miesto projektora), širší záber; balkón leží na priamke radu stageov
+    if (mmb.balcony) rig.addStop('mmb', () => ({ pos: mmb.balcony.pos.clone(), look: mmb.balcony.look.clone(), fov: 64, lane: { axis: new THREE.Vector3(1, 0, 0), dist: 45 } }));
   } catch (e) {
     console.error('MMB sken sa nenačítal', e);
   }
