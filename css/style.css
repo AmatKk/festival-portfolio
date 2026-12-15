@@ -37,7 +37,19 @@ body[data-focus="1"] .dim { opacity: 1; }
 .up-btn:focus-visible { outline: 1px solid var(--acc); outline-offset: 1px; }
 .up-btn[aria-pressed="true"] { color: var(--ink); border-color: rgba(255,255,255,.3); }
 @media (hover: hover) and (pointer: fine) { .up-btn:hover { color: var(--ink); } .up-btn:hover svg { transform: translateY(-2px); } }
-body[data-mode="intro"] .up-btn { display: none; }
+/* logo vľavo hore (doletí z načítavania) ↔ Up: crossfade s blurom podľa režimu – v úvode logo, inak Up */
+.corner-logo { position: fixed; top: 16px; left: 18px; z-index: 12; display: flex; align-items: center; height: 42px; padding: 0 14px; border-radius: 12px; pointer-events: none;
+  transition: opacity .45s var(--ease-out), filter .45s var(--ease-out), visibility 0s; }
+.corner-logo::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--glass); border: 1px solid var(--line);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity: 0; transition: opacity .5s; }
+.corner-logo.landed::before { opacity: 1; }
+.cl-mark { position: relative; display: flex; }
+.cl-mark .vz-mark { height: 18px; width: auto; overflow: visible; color: var(--ink); }
+.up-btn { transition: color .2s, border-color .2s, opacity .45s var(--ease-out), filter .45s var(--ease-out), visibility 0s; }
+body[data-mode="intro"] .up-btn, body:not([data-mode="intro"]) .corner-logo, body.revealing .corner-logo {
+  opacity: 0; filter: blur(6px); visibility: hidden; pointer-events: none;
+  transition: opacity .45s var(--ease-out), filter .45s var(--ease-out), visibility 0s .45s; }
+body[data-mode="fly"] .up-btn { pointer-events: none; } /* počas úvodného preletu len viditeľné */
 
 /* --- horná lišta: posúva sa do strán (koliesko / ťahanie), okraje sa stmievajú */
 .nav { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 7; padding: var(--pad); border-radius: var(--r);
