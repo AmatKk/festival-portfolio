@@ -450,3 +450,6 @@ body[data-at="about"] .zoom-hint { bottom: 140px; }
 .project.on .pj-more::after { animation: pj-ping 1.6s var(--ease-out) .9s 2; }
 @keyframes pj-ping { from { box-shadow: 0 0 0 0 rgba(255, 138, 60, .55); } to { box-shadow: 0 0 0 16px rgba(255, 138, 60, 0); } }
 @media (prefers-reduced-motion: reduce) { .project.on .pj-more::after { animation: none; } }
+
+/* šípky do strán nižšie – na tmavom pozadí nad davom, nie cez svetlé hroty a LED */
+.arrow[data-dir="left"], .arrow[data-dir="right"] { top: 68%; }
