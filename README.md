@@ -20,15 +20,15 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Nad davom je len nízky oblúk (najviac 7 m).
   - Ladí sa v `config.js` → `camera.travel`. Pri `prefers-reduced-motion` ide len krátky plynulý presun.
 - **Horná lišta:**
-  - V strede je výrazný **MAIN STAGE**. Je vždy orámovaný akcentom a keď na ňom stojíš, je plný.
-  - Naľavo sú Martinove práce, napravo Adamove a pod tým spoločné.
-  - Aktuálna zastávka je zvýraznená. Zvýraznenie sa pri zmene natiahne a cvakne a lišta ju dorolí do stredu.
-  - Keď sa lišta nezmestí, posúva sa do strán kolieskom alebo ťahaním myšou a okraje sa stmievajú.
-  - Klik na položku presunie kameru priamo tam.
+  - **MAIN STAGE** stojí pevne v strede. Je vždy orámovaný akcentom a keď na ňom stojíš, je plný.
+  - Práce sú v troch samostatných posuvných pruhoch: Martin vľavo, Adam vpravo, spoločné o riadok nižšie.
+  - Keď stojíš na práci ďalej od Main stage, jej pruh sa odroluje tak, aby bola hneď pri Main stage. Práce medzi nimi zajdú pod Main stage. Spoločné sa centrujú (`syncLists` v `js/ui.js`).
+  - Pruhy sa dajú posúvať aj kolieskom alebo ťahaním myšou. Klik na položku presunie kameru priamo tam.
+- **Drone view (vľavo hore):** vráti pohľad zhora z úvodu.
+- **About the project / About us** je v strede dole. Na stránke projektu sa šípkou hore vpravo dole vrátiš na 3D.
 - **Detail hlavnej LED (klik na ňu):** ľavým tlačidlom myši (na mobile prstom) sa ťahá po celej stene lediek, kolieskom sa približuje. Vľavo dole je „About us“ s panelom o oboch (fotka, rola, text, skilly z `content.js` → `people`).
-- **Up (vľavo hore):** vráti pohľad zhora z úvodu. Enter alebo scroll odtiaľ znova preletí na hlavný stage.
 - **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vpravo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js` a `js/ui.js`.
-- **Projekt:** keď kamera dorazí k práci, okolie sa stlmí a vľavo dole je „About the project“. Z každej práce v rade vedie šípka dole na spoločné práce.
+- **Projekt:** keď kamera dorazí k práci, okolie sa stlmí a vľavo dole je „About the project“.
   - Klik „odroluje“ 3D ako shrinking hero: obraz sa zmenší do zaobleného rámu a odíde hore, spod neho príde stránka projektu (`js/detail.js`). Scroll späť hore, ✕ alebo Esc vráti 3D. Kým je 3D celé schované, nevykresľuje sa (`window.__pause3d`).
   - Rozloženie podľa inšpirácie „Hiveform – Nectar“ v našej estetike. Scéna 1440×900 (`--s`) obsahuje obrie dvojdielne slovo (názov rozdelený ako NEC/TAR), oblúk s hlavným obrázkom a matné sklo s číslom práce. Rohové UI (`--u`) tvorí zoznam prác v rade, koľajnica 001–00N, karta s menom a 3 údajmi, prepínač jazyka, „scroll down“ a karta WATCH/GALLERY v rohu. Nižšie nasleduje text, odkazy a galéria.
   - Panel „About us“ pri hlavnej LED ostáva vysúvací (`js/project.js`).

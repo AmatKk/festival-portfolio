@@ -44,9 +44,8 @@ export function neighbors(id) {
   if (!GROUP_OF[id]) return {};
   const g = GROUP_OF[id], list = O[g], i = list.indexOf(id);
   const next = list[i + 1] ?? 'edge', prev = i > 0 ? list[i - 1] : 'home';
-  // z každej práce v rade vedie šípka dole na spoločné práce (ako z hlavného stageu)
-  if (g === 'mato') return { left: next, right: prev, up: null, down: O.joint[0] ?? null };
-  if (g === 'adam') return { right: next, left: prev, up: null, down: O.joint[0] ?? null };
+  if (g === 'mato') return { left: next, right: prev, up: null, down: null };
+  if (g === 'adam') return { right: next, left: prev, up: null, down: null };
   // spoločné stoja čelom k nám: vedľa seba, šípka hore = späť na hlavný stage
   // poradie v content.js = zľava doprava na obrazovke (config.js -> slots.joint má x klesajúce, lebo sa pozeráme na juh)
   return { up: 'home', left: i > 0 ? list[i - 1] : 'edge', right: list[i + 1] ?? 'edge', down: null };

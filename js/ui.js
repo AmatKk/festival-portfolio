@@ -1,13 +1,12 @@
 // UI nad 3D scénou: horná lišta (Martinove práce | MAIN STAGE | Adamove práce, pod tým spoločné),
 // šípky na presun, vľavo hore „Up“ (pohľad zhora), vpravo hore jazyk (lineart vlajky), stlmenie okolia pri práci.
-// Lišta sa dá posúvať do strán kolieskom aj ťahaním; aktívna položka sa vždy dorolí do stredu.
-// Zvýraznenie v lište sa pri zmene natiahne k ďalšej položke a cvakne na miesto.
+// MAIN STAGE je v lište pevne v strede; práce sú v posuvných pruhoch, ktoré sa odrolujú k aktuálnej práci.
 import { CONTENT } from './content.js';
 import { t, getLang, setLang, onLang, UI } from './i18n.js';
 import { neighbors, GROUP_OF } from './rig.js';
 
 UI.about = { en: 'About us', sk: 'O nás' };
-UI.up = { en: 'Up', sk: 'Hore' };
+UI.up = { en: 'Drone view', sk: 'Pohľad z dronu' };
 UI.upTitle = { en: 'Top view of the festival', sk: 'Pohľad zhora na festival' };
 UI.zoomHint = { en: 'Scroll to zoom in · move the mouse to look around', sk: 'Kolieskom priblížiš · myšou sa rozhliadneš' };
 UI.aboutHint = { en: 'Hold the left mouse button and drag to move across the screens · scroll to zoom in', sk: 'Podrž ľavé tlačidlo myši a ťahaj – posúvaš sa po ledkách · kolieskom priblížiš' };
@@ -20,8 +19,6 @@ const titleOf = (id) => (id === 'home' ? t('home') : id === 'about' ? t('about')
 
 export function createUI(rig) {
   const nav = $('#nav');
-  const sc = $('.nav-scroll', nav), rows = $('.nav-rows', nav);
-  const ind = $('.nav-ind', nav);
   const up = $('.up-btn');
   const hint = $('.zoom-hint');
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -46,71 +43,67 @@ export function createUI(rig) {
     requestAnimationFrame(() => highlight(current, false));
   }
 
-  // --- zvýraznenie aktuálnej zastávky
-  let indRect = null;
-  const rel = (el) => {
-    const a = el.getBoundingClientRect(), n = rows.getBoundingClientRect(); // voči obsahu lišty -> nezávislé od scrollu
-    return { x: a.left - n.left, y: a.top - n.top, w: a.width, h: a.height };
-  };
-  const place = (r) => { ind.style.transform = `translate(${r.x}px, ${r.y}px)`; ind.style.width = r.w + 'px'; ind.style.height = r.h + 'px'; };
-  let snapTimer = 0;
+  // --- zvýraznenie aktuálnej zastávky + odrolovanie pruhov
+  // MAIN STAGE stojí pevne v strede. Vedľa neho sú tri samostatné posuvné pruhy (Martin vľavo, Adam vpravo,
+  // spoločné o riadok nižšie). Keď stojíš na práci ďalej od Main stage, jej pruh sa odroluje tak, aby bola hneď pri
+  // Main stage – práce medzi nimi zajdú „pod“ Main stage. Spoločné sa centrujú pod Main stage.
+  const vps = [...nav.querySelectorAll('.nav-vp')];
+  const vpOf = (g) => nav.querySelector(`.nav-vp[data-vp="${g}"]`);
+  const PAD = 6;
+  function target(vp, el) {
+    const g = vp.dataset.vp, max = vp.scrollWidth - vp.clientWidth;
+    if (max <= 0) return 0;
+    if (!el) return g === 'mato' ? max : g === 'adam' ? 0 : max / 2; // pokoj: najbližšie práce pri Main stage, spoločné v strede
+    const x = el.offsetLeft, w = el.offsetWidth;
+    const left = g === 'mato' ? x + w - vp.clientWidth + PAD : g === 'adam' ? x - PAD : x + w / 2 - vp.clientWidth / 2;
+    return Math.max(0, Math.min(max, left));
+  }
+  function syncLists(id, animate) {
+    const smooth = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const vp of vps) {
+      const el = GROUP_OF[id] === vp.dataset.vp ? vp.querySelector(`[data-id="${id}"]`)?.parentElement : null;
+      vp.scrollTo({ left: target(vp, el), behavior: smooth ? 'smooth' : 'auto' });
+    }
+  }
   function highlight(id, animate = true) {
     if (!id) return;
     const key = id === 'about' ? 'home' : id;
-    ind.classList.toggle('home', key === 'home');
-    ind.classList.toggle('off', key === 'top');
     for (const b of nav.querySelectorAll('[data-id]')) {
       const on = b.dataset.id === key;
       b.classList.toggle('on', on);
       if (on) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current');
     }
-    const el = nav.querySelector(`[data-id="${key}"]`);
-    if (!el || nav.hidden) return;
-    const r = rel(el);
-    reveal(el, animate);
-    clearTimeout(snapTimer);
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!animate || !indRect || reduce) { ind.classList.add('still'); place(r); ind.offsetWidth; ind.classList.remove('still'); indRect = r; return; }
-    // 1) natiahne sa cez obe položky  2) cvakne na novú (s malým prekmitom)
-    const x0 = Math.min(indRect.x, r.x), y0 = Math.min(indRect.y, r.y);
-    const x1 = Math.max(indRect.x + indRect.w, r.x + r.w), y1 = Math.max(indRect.y + indRect.h, r.y + r.h);
-    ind.dataset.phase = 'stretch';
-    place({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-    snapTimer = setTimeout(() => { ind.dataset.phase = 'snap'; place(r); }, 150);
-    indRect = r;
+    if (!nav.hidden) syncLists(key, animate);
   }
 
-  // --- posúvanie lišty do strán: koliesko (zvislé aj vodorovné), ťahanie myšou, okraje sa stmievajú
-  const fades = () => {
-    const max = sc.scrollWidth - sc.clientWidth;
-    sc.classList.toggle('fl', sc.scrollLeft > 2);
-    sc.classList.toggle('fr', sc.scrollLeft < max - 2);
-  };
-  function reveal(el, smooth) {
-    const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect();
-    const left = sc.scrollLeft + (a.left + a.width / 2) - (b.left + b.width / 2);
-    sc.scrollTo({ left, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
-  }
-  sc.addEventListener('scroll', fades, { passive: true });
-  sc.addEventListener('wheel', (e) => {
-    if (sc.scrollWidth <= sc.clientWidth) return;
-    e.preventDefault();
-    sc.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-  }, { passive: false });
-  let drag = null;
-  sc.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    drag = { x: e.clientX, left: sc.scrollLeft, moved: false };
+  // --- pruhy sa dajú posúvať aj ručne: koliesko, ťahanie myšou; okraje sa stmievajú
+  const fades = () => vps.forEach((vp) => {
+    const max = vp.scrollWidth - vp.clientWidth;
+    vp.classList.toggle('fl', vp.scrollLeft > 2);
+    vp.classList.toggle('fr', vp.scrollLeft < max - 2);
   });
+  let drag = null;
+  for (const vp of vps) {
+    vp.addEventListener('scroll', fades, { passive: true });
+    vp.addEventListener('wheel', (e) => {
+      if (vp.scrollWidth <= vp.clientWidth) return;
+      e.preventDefault();
+      vp.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    }, { passive: false });
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || vp.scrollWidth <= vp.clientWidth) return;
+      drag = { vp, x: e.clientX, left: vp.scrollLeft, moved: false };
+    });
+  }
   addEventListener('pointermove', (e) => {
     if (!drag) return;
     const dx = e.clientX - drag.x;
-    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; sc.classList.add('drag'); }
-    if (drag.moved) sc.scrollLeft = drag.left - dx;
+    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; drag.vp.classList.add('drag'); }
+    if (drag.moved) drag.vp.scrollLeft = drag.left - dx;
   });
   addEventListener('pointerup', () => {
     if (!drag) return;
-    const moved = drag.moved; drag = null; sc.classList.remove('drag');
+    const moved = drag.moved; drag.vp.classList.remove('drag'); drag = null;
     if (moved) addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true });
   });
 
@@ -141,7 +134,7 @@ export function createUI(rig) {
     up.hidden = false;
     up.setAttribute('aria-pressed', String(current === 'top'));
     document.body.dataset.focus = CONTENT.works[current] ? '1' : '';
-    highlight(current);
+    requestAnimationFrame(() => { highlight(current); fades(); });
     renderArrows(current);
     hideHint();
     fades();

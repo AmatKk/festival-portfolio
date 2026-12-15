@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valentko &amp; Zvolenský – portfolio</title>
 <meta name="description" content="Light, video and VFX for live events. The portfolio of Martin Valentko and Adam Zvolenský as a night festival in 3D.">
-<link rel="stylesheet" href="css/style.css?v=e5d66f30">
+<link rel="stylesheet" href="css/style.css?v=626a9c90">
 <script>window.__V = {"js/layout.json": "d8f44d20", "js/mmb_info.json": "8cdcbf01", "assets/models/mmb_scan.glb": "2c8dc593", "assets/proj/mmb_mapping.mp4": "eea55e4b", "assets/proj/mmb_mapping.webm": "c606c353"};</script>
 <script type="importmap">
 {
@@ -19,8 +19,8 @@
   "./js/logo.js": "./js/logo.js?v=44b68579",
   "./js/project.js": "./js/project.js?v=3e4e7a21",
   "./js/reveal.js": "./js/reveal.js?v=1284a7a9",
-  "./js/rig.js": "./js/rig.js?v=afc66fa1",
-  "./js/ui.js": "./js/ui.js?v=6753d20f",
+  "./js/rig.js": "./js/rig.js?v=e279416b",
+  "./js/ui.js": "./js/ui.js?v=3aac25e9",
   "./js/util.js": "./js/util.js?v=c45c7d86",
   "./js/world/crowd.js": "./js/world/crowd.js?v=c0399242",
   "./js/world/environment.js": "./js/world/environment.js?v=03485549",
@@ -55,19 +55,14 @@
 </button>
 
 <nav id="nav" class="nav" aria-label="Works" hidden>
-  <div class="nav-scroll">
-    <div class="nav-rows">
-      <div class="nav-row nav-row1">
-        <div class="nav-side nav-side-l"><span class="nav-lab" data-i18n="martin"></span><ol class="nav-list" data-group="mato"></ol></div>
-        <button type="button" class="nav-home" data-id="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9h14v11M3 9l3-5h12l3 5M9 20v-6h6v6"/></svg><span></span></button>
-        <div class="nav-side nav-side-r"><ol class="nav-list" data-group="adam"></ol><span class="nav-lab" data-i18n="adam"></span></div>
-      </div>
-      <div class="nav-row nav-row2">
-        <span class="nav-lab" data-i18n="joint"></span>
-        <ol class="nav-list" data-group="joint"></ol>
-      </div>
-      <span class="nav-ind" aria-hidden="true"></span>
-    </div>
+  <div class="nav-row nav-row1">
+    <div class="nav-side nav-side-l"><span class="nav-lab" data-i18n="martin"></span><div class="nav-vp" data-vp="mato"><ol class="nav-list" data-group="mato"></ol></div></div>
+    <button type="button" class="nav-home" data-id="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9h14v11M3 9l3-5h12l3 5M9 20v-6h6v6"/></svg><span></span></button>
+    <div class="nav-side nav-side-r"><div class="nav-vp" data-vp="adam"><ol class="nav-list" data-group="adam"></ol></div><span class="nav-lab" data-i18n="adam"></span></div>
+  </div>
+  <div class="nav-row nav-row2">
+    <span class="nav-lab nav-lab-j" data-i18n="joint"></span>
+    <div class="nav-vp" data-vp="joint"><ol class="nav-list" data-group="joint"></ol></div>
   </div>
 </nav>
 <p class="zoom-hint" hidden></p>
@@ -97,7 +92,7 @@
     <section class="pd-hero"></section>
     <section class="pd-body"></section>
   </article>
-  <button class="pd-x" type="button" data-i18n-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="pd-x" type="button" data-i18n-label="backTo3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 </div>
 <div id="lightbox" class="lightbox" hidden role="dialog" aria-label="Image">
   <button class="lb-x" type="button" data-i18n-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
