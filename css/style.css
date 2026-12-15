@@ -610,5 +610,6 @@ body[data-mode="fly"] .map-btn { pointer-events: none; }
 /* medzititulky v texte projektu (content.js: { h: 1, en, sk }) */
 .pd-text h3, .pj-text h3 { margin: 1.8em 0 .55em; font: 700 15px/1.2 var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
 .pd-text h3:first-child, .pj-text h3:first-child { margin-top: 0; font-size: 22px; letter-spacing: 0; color: var(--ink); }
-/* podtitul pod nadpisom úvodu (doletí z načítavania, js/reveal.js -> flyTag) */
+/* podtitul tesne nad Enter (v načítavaní už nie je, objaví sa spolu s tlačidlom) */
+.intro.rv-in .intro-tag { animation: rv-fade .7s var(--ease-out) both .3s; }
 .intro .intro-tag { margin: -6px 0 24px; font: 400 clamp(11px, 1.15vw, 16px)/1 var(--head); letter-spacing: .32em; text-transform: uppercase; color: var(--mute); padding-left: .32em; }
