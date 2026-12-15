@@ -24,7 +24,10 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Práce sú v troch samostatných posuvných pruhoch: Martin vľavo, Adam vpravo, spoločné o riadok nižšie.
   - Keď stojíš na práci ďalej od Main stage, jej pruh sa odroluje tak, aby bola hneď pri Main stage. Práce medzi nimi zajdú pod Main stage. Spoločné sa centrujú (`syncLists` v `js/ui.js`).
   - Pruhy sa dajú posúvať aj kolieskom alebo ťahaním myšou. Klik na položku presunie kameru priamo tam.
-- **Drone view (vľavo hore):** vráti pohľad zhora z úvodu. Po obnovení stránky (F5) začne stránka vždy tu; odkazy s `?w=` fungujú ďalej.
+- **Vlajky a Drone view (vľavo hore):** vlajky jazyka sú hore, pod nimi Drone view (v úvode na jeho mieste logo), obe rovnako široké. Drone view vráti pohľad zhora z úvodu. Po obnovení stránky (F5) začne stránka vždy tu; odkazy s `?w=` fungujú ďalej.
+- **Mapa festivalu (vpravo hore, `js/map.js`):** pôdorys areálu ako na mapách Pohody či Szigetu, kreslený zo skutočného `layout.json` a `config.js` (stage, chodníky, stánky, kemp, atrakcie). Stage prác sú očíslované a farebne podľa autora, vpravo je legenda. Klik na špendlík alebo položku legendy zavrie mapu a kamera tam preletí (aj priamo z úvodu). Koliesko alebo dva prsty približujú, ťahaním sa posúva. Značka „Tu si“ ukazuje polohu a smer kamery. Kým je mapa otvorená, 3D sa nekreslí.
+- **Scroll do projektu:** pri práci scroll nahor najprv približuje. Keď je celkom priblížené a scrolluje sa ďalej, tlačidlo „About the project“ sa zľava naplní a otvorí sa stránka projektu (`rig.js` → `DIVE`, udalosti `festival:overscroll` a `festival:dive`).
+- **Šípky na susedné práce** sú v sklenenom rámčeku s oranžovým okrajom, nízko nad davom.
 - **About the project / About us** je v strede dole. Na stránke projektu sa šípkou hore vpravo dole vrátiš na 3D.
 - **Detail hlavnej LED (klik na ňu):** ľavým tlačidlom myši (na mobile prstom) sa ťahá po celej stene lediek, kolieskom sa približuje. Vľavo dole je „About us“ s panelom o oboch (fotka, rola, text, skilly z `content.js` → `people`).
 - **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vpravo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js` a `js/ui.js`.

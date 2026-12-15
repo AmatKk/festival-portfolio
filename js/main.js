@@ -10,6 +10,7 @@ import { CONTENT } from './content.js';
 import { createRig } from './rig.js';
 import { createProjectPage } from './project.js';
 import { createUI } from './ui.js';
+import { createMap } from './map.js';
 import { onLang } from './i18n.js';
 import { reveal } from './reveal.js';
 import { refreshLEDs } from './world/led.js';
@@ -90,6 +91,7 @@ async function build() {
   ]).catch(() => {});
   const [layout, mmbInfo] = await Promise.all([json('js/layout.json'), json('js/mmb_info.json'), fonts]);
   planStages(layout);
+  fmap.setLayout(layout);
   setLoad(0.05);
   buildEnvironment(scene, layout);
   setLoad(0.1);
@@ -113,6 +115,7 @@ async function build() {
 }
 
 const rig = createRig(camera, canvas);
+const fmap = createMap(rig, camera);
 createProjectPage(rig);
 createUI(rig);
 onLang(() => refreshLEDs());

@@ -324,11 +324,23 @@ export function createRig(camera, dom) {
 
   // --- vstupy
   const atIntro = () => st.mode === 'intro' || (st.mode === 'stop' && st.at === 'top');
+  const DIVE = 420; // px scrollu po plnom priblížení, kým sa otvorí stránka projektu
+  const dive = { v: 0, t: 0 };
   dom.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (atIntro()) { if (e.deltaY > 0) enter(); return; }
     if (st.mode !== 'stop' || st.pose?.noZoom) return;
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    // pri práci: keď je už celkom priblížené a scrolluje sa ďalej nahor, naplní sa „ponor“ a otvorí sa stránka projektu
+    if (CONTENT.works[st.at] && px < 0 && view.zoomT >= 1 && view.zoom > 0.95) {
+      dive.v = Math.min(1, dive.v + Math.min(120, -px) / DIVE);
+      clearTimeout(dive.t);
+      if (dive.v >= 1) { dive.v = 0; emit('festival:overscroll', { v: 0 }); emit('festival:dive', { id: st.at }); return; }
+      emit('festival:overscroll', { v: dive.v });
+      dive.t = setTimeout(() => { dive.v = 0; emit('festival:overscroll', { v: 0 }); }, 650);
+      return;
+    }
+    if (dive.v) { dive.v = 0; clearTimeout(dive.t); emit('festival:overscroll', { v: 0 }); }
     view.zoomT = clamp(view.zoomT - clamp(px, -120, 120) * Z.wheel, 0, 1);
     if (view.zoomT === 0) view.oxT = view.oyT = 0;
     else if (view.zoomT > 0.05) emit('festival:zoom', { zoom: view.zoomT });
@@ -444,6 +456,8 @@ export function createRig(camera, dom) {
     state: st, view,
     enter, go, step, neighbors,
     goTop() { go('top'); },
+    // z mapy festivalu aj z úvodu (úvod = rovnaký záber ako Drone view, takže sa letí rovno odtiaľ)
+    jump(id) { if (st.mode === 'intro') { st.mode = 'stop'; st.at = 'top'; st.pose = poseOf('top'); } go(id); },
     setTipText(fn) { tipText = fn; },
     addStop(id, fn) { custom[id] = fn; },
     setTargets(list) {

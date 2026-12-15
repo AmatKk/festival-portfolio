@@ -8,7 +8,7 @@ import { neighbors, GROUP_OF } from './rig.js';
 UI.about = { en: 'About us', sk: 'O nás' };
 UI.up = { en: 'Drone view', sk: 'Pohľad z dronu' };
 UI.upTitle = { en: 'Top view of the festival', sk: 'Pohľad zhora na festival' };
-UI.zoomHint = { en: 'Scroll to zoom in · move the mouse to look around', sk: 'Kolieskom priblížiš · myšou sa rozhliadneš' };
+UI.zoomHint = { en: 'Scroll up to zoom in · keep scrolling to open the project · move the mouse to look around', sk: 'Scrolluj nahor – priblížiš · ďalej sa otvorí projekt · myšou sa rozhliadneš' };
 UI.aboutHint = { en: 'Hold the left mouse button and drag to move across the screens · scroll to zoom in', sk: 'Podrž ľavé tlačidlo myši a ťahaj – posúvaš sa po ledkách · kolieskom priblížiš' };
 UI.aboutHintTouch = { en: 'Drag to move across the screens · pinch to zoom in', sk: 'Ťahaj prstom po ledkách · roztiahnutím prstov priblížiš' };
 UI.zoomHintTouch = { en: 'Pinch to zoom in · drag to look around', sk: 'Roztiahni prsty na priblíženie · ťahaj na rozhliadnutie' };
