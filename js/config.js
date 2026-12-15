@@ -37,10 +37,13 @@ export const CONFIG = {
     mato: ['mmb', [-192, 380, 0, [255, 90, 120]], [-232, 380, 0, [255, 170, 60]], [-272, 380, 0, [255, 140, 60]], [-312, 380, 0, [110, 170, 255]]],
     adam: [[118, 380, 0, [60, 210, 255]], [158, 380, 0, [255, 170, 60]], [198, 380, 0, [140, 110, 255]]],
     // spoločné: oproti cez dav, čelom k hlavnému stageu; x klesá, lebo odtiaľ sa pozeráš na juh (zľava doprava na obrazovke)
-    joint: [[40, 192, 3.1416, [255, 255, 255]], [0, 192, 3.1416, [255, 140, 60]], [-40, 192, 3.1416, [110, 170, 255]]],
+    // 'unity' = nádvorie Mirbachovho paláca (config.js -> unity) na mieste x 40
+    joint: ['unity', [0, 192, 3.1416, [255, 140, 60]], [-40, 192, 3.1416, [110, 170, 255]]],
   },
   // nádvorie MMB v rade (stred nádvoria 9 m pred štítom), štít čelom k divákom
   mmb: { p: [-140, 375], rot: 0 },
+  // nádvorie UNITY (stred fontány), predok k hlavnému stageu; kamera a cieľ pohľadu v metroch modelu (+z = k hlavnému stageu)
+  unity: { p: [40, 186], rot: 3.1416, cam: [0, 5.4, 6.4], look: [0, 1.2, -2.2] },
 
   // kamera
   camera: {

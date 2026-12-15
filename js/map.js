@@ -39,6 +39,11 @@ export function createMap(rig, camera) {
   btn.querySelector('span').textContent = t('map');
   btn.setAttribute('aria-label', t('map'));
   document.querySelector('.up-btn')?.after(btn);
+  // výška hornej lišty -> --navh (tlačidlo mapy rovnako vysoké, vlajky + Drone view spolu tiež)
+  const nav = document.getElementById('nav');
+  if (nav && 'ResizeObserver' in window) new ResizeObserver(() => {
+    if (nav.offsetHeight) document.documentElement.style.setProperty('--navh', nav.offsetHeight + 'px');
+  }).observe(nav);
 
   // --- okno s mapou
   const dlg = document.createElement('dialog');
@@ -79,9 +84,9 @@ export function createMap(rig, camera) {
     let n = 1;
     for (const { g } of GROUPS) {
       for (const id of CONTENT.order[g]) {
-        const p = id === 'mmb' ? [CONFIG.mmb.p[0], CONFIG.mmb.p[1] + 14] : byWork[id]?.p;
+        const p = id === 'mmb' ? [CONFIG.mmb.p[0], CONFIG.mmb.p[1] + 14] : id === 'unity' ? CONFIG.unity.p : byWork[id]?.p;
         if (!p) continue;
-        list.push({ id, n: String(n++), g, p, rot: id === 'mmb' ? 0 : byWork[id].rot, col: byWork[id]?.col });
+        list.push({ id, n: String(n++), g, p, col: byWork[id]?.col });
       }
     }
     return list;
@@ -143,6 +148,9 @@ export function createMap(rig, camera) {
     const [mx, my] = CONFIG.mmb.p;
     const mmb = rect(mx, my + 22, 30, 26) + rect(mx, my + 37, 9, 9);
     const mmbFace = `M${P(mx - 15, my + 9)}L${P(mx + 15, my + 9)}`;
+    // nádvorie UNITY: obvod paláca, fontána v strede (predná stena k hlavnému stageu je otvorená)
+    const [ux, uy] = CONFIG.unity.p;
+    const unity = `M${P(ux - 11, uy + 8)}L${P(ux - 11, uy - 8.4)}L${P(ux + 10, uy - 8.4)}L${P(ux + 10, uy + 8)}` + dot(ux, uy, 2.7);
 
     const lab = (x, y, key, cls = '') => `<text class="fm-area ${cls}" x="${X(x)}" y="${Y(y)}" data-k="${key}">${esc(t(key))}</text>`;
     svg.innerHTML = `
@@ -175,6 +183,7 @@ export function createMap(rig, camera) {
         <path class="fm-led" d="${leds}"/>
         <path class="fm-mmb" d="${mmb}"/>
         <path class="fm-led" d="${mmbFace}"/>
+        <path class="fm-unity" d="${unity}"/>
         ${lab(0, fy + 50, 'home', 'big')}
         ${lab(-226, 420, 'toMato')}
         ${lab(158, 420, 'toAdam')}

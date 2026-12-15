@@ -21,6 +21,8 @@ import { buildCrowd } from './world/crowd.js';
 import { buildProps } from './world/props.js';
 import { buildFerris } from './world/ferris.js';
 import { buildMMB } from './world/mmb.js';
+import { buildUnity } from './world/unity.js';
+import { buildWall, wallInput } from './world/wall.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -62,8 +64,9 @@ const json = (u) => fetch(ver(u)).then((r) => r.json());
 function planStages(L) {
   const list = [];
   for (const g of ['mato', 'adam', 'joint']) {
-    const slots = CONFIG.slots[g].filter((s) => s !== 'mmb');
-    const works = CONTENT.order[g].filter((id) => id !== 'mmb');
+    const SPECIAL = ['mmb', 'unity']; // vlastné miesta (sken MMB, nádvorie UNITY), nie stage
+    const slots = CONFIG.slots[g].filter((s) => !SPECIAL.includes(s));
+    const works = CONTENT.order[g].filter((id) => !SPECIAL.includes(id));
     works.forEach((id, i) => {
       const s = slots[i];
       if (!s) { console.warn(`Pre prácu ${id} chýba miesto v config.js -> slots.${g}`); return; }
@@ -73,8 +76,9 @@ function planStages(L) {
   L.meta.side_stages = list;
   L.meta.mmb = CONFIG.mmb.p;
   L.meta.mmb_rot = CONFIG.mmb.rot;
+  L.meta.unity = CONFIG.unity.p;
   // okolie (stany, stromy, kamióny…) nesmie stáť v stageoch – uprace sa okolo nich
-  const free = [...list.map((s) => [s.p[0], s.p[1], 26]), [CONFIG.mmb.p[0], CONFIG.mmb.p[1] + 8, 34]];
+  const free = [...list.map((s) => [s.p[0], s.p[1], 26]), [CONFIG.mmb.p[0], CONFIG.mmb.p[1] + 8, 34], [CONFIG.unity.p[0], CONFIG.unity.p[1], 22]];
   const clear = (x, y) => !free.some(([fx, fy, r]) => Math.hypot(x - fx, y - fy) < r);
   for (const [k, arr] of Object.entries(L)) {
     if (k === 'meta' || k === 'paths' || !Array.isArray(arr)) continue;
@@ -95,7 +99,12 @@ async function build() {
   setLoad(0.05);
   buildEnvironment(scene, layout);
   setLoad(0.1);
-  updaters.push(await buildMainStage(scene));
+  const main = await buildMainStage(scene);
+  updaters.push(main);
+  // krajné LED hlavného stageu: nekonečná stena projektov (ťahať, klik = presun k práci)
+  const wall = await buildWall(main.wallPanels);
+  updaters.push(wall);
+  wallInput(wall, rig, camera, canvas);
   setLoad(0.2);
   updaters.push(await buildSideStages(scene, layout));
   updaters.push(buildCrowd(scene, layout));
@@ -110,6 +119,14 @@ async function build() {
     if (mmb.balcony) rig.addStop('mmb', () => ({ pos: mmb.balcony.pos.clone(), look: mmb.balcony.look.clone(), fov: 64, lane: { axis: new THREE.Vector3(1, 0, 0), dist: 45 } }));
   } catch (e) {
     console.error('MMB sken sa nenačítal', e);
+  }
+  try {
+    const unity = await buildUnity(scene);
+    updaters.push(unity);
+    // zastávka UNITY: zhora od odrezanej prednej steny nádvoria, pohľad na fontánu
+    rig.addStop('unity', () => ({ pos: unity.stop.pos.clone(), look: unity.stop.look.clone(), fov: 62 }));
+  } catch (e) {
+    console.error('UNITY model sa nenačítal', e);
   }
   setLoad(1);
 }

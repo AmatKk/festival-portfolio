@@ -123,6 +123,8 @@ function blocked(L, x, y) {
   for (const [sx, sy] of M.small_stages) if (Math.abs(x - sx) < 10 && Math.abs(y - sy) < 6) return true;
   // MMB nádvorie má vlastný dav (mmb.js)
   if (Math.hypot(x - M.mmb[0], y - M.mmb[1]) < 26) return true;
+  // UNITY nádvorie má vlastných ľudí (model)
+  if (M.unity && Math.abs(x - M.unity[0]) < 15 && Math.abs(y - M.unity[1]) < 12) return true;
   return false;
 }
 

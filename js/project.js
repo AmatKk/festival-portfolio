@@ -57,7 +57,7 @@ export function createProjectPage(rig) {
     body.innerHTML = `
       <header class="rv"><h2>${esc(t(w.title))}</h2><p class="pj-sub">${esc(t(w.sub))}</p></header>
       ${meta.length ? `<dl class="pj-meta rv">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-      <div class="pj-text rv">${(w.text ?? []).map((p) => `<p>${esc(t(p))}</p>`).join('')}</div>
+      <div class="pj-text rv">${(w.text ?? []).map((p) => (p.h ? `<h3>${esc(t(p))}</h3>` : `<p>${esc(t(p))}</p>`)).join('')}</div>
       ${w.video || w.scan ? `<p class="rv pj-links">${w.video ? `<a class="pj-video" href="${esc(w.video)}" target="_blank" rel="noopener">${ICON_PLAY}${esc(t('watch'))}</a>` : ''}${w.scan ? `<a class="pj-video pj-alt" href="${esc(w.scan)}" target="_blank" rel="noopener">${esc(t('scan3d'))}</a>` : ''}</p>` : ''}
       ${imgs.length ? `<div class="pj-gallery">${imgs.map(([src, cap], i) => `<figure class="rv"><button type="button" data-i="${i}" aria-label="${esc(t('zoom'))} ${i + 1}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button>${cap && i ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
       <p class="pj-end"><button class="pj-back" type="button">${ICON_HOME}${esc(t('back'))}</button></p>`;

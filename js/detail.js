@@ -103,7 +103,7 @@ export function createDetail(rig, lb) {
       </div>`;
 
     pd.querySelector('.pd-body').innerHTML = `
-      <div class="pd-text">${(w.text ?? []).map((p) => `<p>${esc(t(p))}</p>`).join('')}</div>
+      <div class="pd-text">${(w.text ?? []).map((p) => (p.h ? `<h3>${esc(t(p))}</h3>` : `<p>${esc(t(p))}</p>`)).join('')}</div>
       ${w.video || w.scan ? `<p class="pd-links">${w.video ? `<a class="pj-video" href="${esc(w.video)}" target="_blank" rel="noopener">${ICON_PLAY}${esc(t('watch'))}</a>` : ''}${w.scan ? `<a class="pj-video pj-alt" href="${esc(w.scan)}" target="_blank" rel="noopener">${esc(t('scan3d'))}</a>` : ''}</p>` : ''}
       ${imgs.length ? `<div class="pd-gallery">${imgs.map(([src, cap], i) => `<figure><button type="button" data-i="${i}" aria-label="${esc(t('zoom'))} ${i + 1}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button>${cap && i ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
       <p class="pd-end"><button class="pd-back3d" type="button">${esc(t('backTo3d'))}</button><button class="pj-back" type="button">${ICON_HOME}${esc(t('back'))}</button></p>`;

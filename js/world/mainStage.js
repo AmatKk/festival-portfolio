@@ -183,12 +183,14 @@ export async function buildMainStage(scene) {
   for (let k = 0; k < 34; k++) dots.push({ p: toWorld(uni(R, -50, 50), DECK + uni(R, 0.2, 1.2), uni(R, 37, 44)), c: R() < 0.5 ? '#ffffff' : '#ffe0b8', k: 2.2 });
 
   // LED panely (obsah z content.js)
+  // krajné LED (work0/work1) = nekonečná stena projektov (wall.js, materiál dostanú v main.js)
+  const wallPanels = [];
   for (const p of PANELS) {
     const [a, b, c, d] = panelCorners(p);
-    const mesh = new THREE.Mesh(quad(a, b, c, d), await ledMaterial(p[6]));
+    const isWall = p[6] === 'work0' || p[6] === 'work1';
+    const mesh = new THREE.Mesh(quad(a, b, c, d), isWall ? new THREE.MeshBasicMaterial({ color: 0x060609 }) : await ledMaterial(p[6]));
     mesh.name = 'LED_' + p[6];
-    if (p[6] === 'work0') Object.assign(mesh.userData, { work: CONTENT.order.mato[0], preview: true });
-    if (p[6] === 'work1') Object.assign(mesh.userData, { work: CONTENT.order.adam[0], preview: true });
+    if (isWall) wallPanels.push({ mesh, w: Math.hypot(p[1] - p[0], p[3] - p[2]), h: p[5] - p[4] });
     if (p[6] === 'center') mesh.userData.stop = 'about';
     g.add(mesh);
   }
@@ -324,7 +326,7 @@ export async function buildMainStage(scene) {
   });
 
   return {
-    group: g,
+    group: g, wallPanels,
     update(t) {
       time.value = t;
       for (const b of fixtures) {

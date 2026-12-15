@@ -596,3 +596,17 @@ body[data-mode="fly"] .map-btn { pointer-events: none; }
   .nav { width: calc(100vw - 20px); } /* mobil: lišta na celú šírku pod tlačidlami */
   .fm-area.big { display: none; } /* hlavný stage označuje hviezda, nápis by sa s ňou bil */
 }
+.fm-unity { fill: none; stroke: #8a7c66; stroke-width: 2.4; stroke-linejoin: round; }
+
+/* výška lišty (--navh, meria map.js): mapa je rovnako vysoká ako lišta, vlajky + Drone view spolu tiež (každé polovica) */
+:root { --navh: 82px; --half: calc((var(--navh) - 8px) / 2); }
+@media (min-width: 821px) {
+  .lang { top: 14px; height: var(--half); box-sizing: border-box; padding: 3px; align-items: stretch; }
+  .lang button { height: auto; }
+  .up-btn, .corner-logo { top: calc(14px + var(--half) + 8px); height: var(--half); }
+  .map-btn { top: 14px; height: var(--navh); border-radius: var(--r); flex-direction: column; gap: 6px; }
+  .map-btn svg { width: 24px; height: 24px; }
+}
+/* medzititulky v texte projektu (content.js: { h: 1, en, sk }) */
+.pd-text h3, .pj-text h3 { margin: 1.8em 0 .55em; font: 700 15px/1.2 var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+.pd-text h3:first-child, .pj-text h3:first-child { margin-top: 0; font-size: 22px; letter-spacing: 0; color: var(--ink); }
