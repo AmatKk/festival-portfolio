@@ -6,6 +6,7 @@ import { CONTENT } from '../content.js';
 import { t } from '../i18n.js';
 
 const FONT = '"Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif';
+const HEAD = '"Goldman", ' + FONT; // nadpisy (tučné) rovnakým písmom ako na stránke
 const P = CONFIG.palette;
 
 const imgCache = new Map();
@@ -29,7 +30,7 @@ function grad(ctx, w, h, c0, c1) {
 // zmenší písmo, kým sa text nezmestí do šírky
 function fit(ctx, text, maxW, size, weight = 700) {
   while (size > 8) {
-    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.font = `${weight} ${size}px ${weight >= 700 ? HEAD : FONT}`;
     if (ctx.measureText(text).width <= maxW) break;
     size -= 1;
   }

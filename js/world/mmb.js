@@ -21,7 +21,11 @@ if (THREE.ShaderChunk.lights_fragment_begin.includes(OUT))
 // PROJ.down: o koľko (v podiele výšky pôvodného záberu) väčšie je frustum projektora smerom dole.
 // PROJ.height: výška obrazu (od vrcholu štítu) – 0.92 = okná projekcie sedia na oknách skenu (Maťo 2026-12-15, červená vs. modrá).
 // PROJ.width: doladenie šírky.
-const PROJ = { size: 768, down: 0.2, width: 1, height: 0.92 };
+// PROJ.outline: obrys prednej steny štítu v zábere projektora (px v 540×960), zľava dole cez vrchol doprava dole
+const PROJ = {
+  size: 768, down: 0.2, width: 1, height: 0.92,
+  outline: [[34, 960], [34, 340], [44, 331], [48, 248], [275, 27], [504, 248], [508, 331], [518, 340], [518, 960]],
+};
 
 export async function buildMMB(scene, L, info, onProgress, camera) {
   // GitHub Pages posiela GLB gzipnutý: e.total = komprimovaná veľkosť, e.loaded = rozbalené bajty.
@@ -82,8 +86,9 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   scene.add(outer);
   outer.updateMatrixWorld(true);
 
-  // ZADNÁ STENA PREČ: všetko za balkónom (za rovinou kamery) sa zo skenu vyreže, ostanú stĺpy balkóna pred kamerou.
-  // Kamera tak príde z radu stageov bokom priamo na balkón a nič neprechádza stenou.
+  // ZADNÉ KRÍDLO PREČ (aj s balkónom a stĺpmi): všetko do 1,4 m pred kamerou sa zo skenu vyreže
+  // (podlaha balkóna končí ~1 m pred kamerou). Kamera tak príde z radu stageov bokom a nič neprechádza stenou.
+  const CUT = 1.4;
   {
     const fh = new THREE.Vector2(cf[0], cf[2]).normalize();
     const inv = new THREE.Matrix4().copy(inner.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(), c3 = new THREE.Vector3();
@@ -96,7 +101,7 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
         b.fromBufferAttribute(pa, idx.getX(t + 1)).applyMatrix4(mw);
         c3.fromBufferAttribute(pa, idx.getX(t + 2)).applyMatrix4(mw);
         const mx2 = (a.x + b.x + c3.x) / 3 - cp[0], mz2 = (a.z + b.z + c3.z) / 3 - cp[2];
-        if (mx2 * fh.x + mz2 * fh.y >= 0.3) keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2));
+        if (mx2 * fh.x + mz2 * fh.y >= CUT) keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2));
       }
       g.setIndex(keep);
     });
@@ -119,6 +124,13 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   const k = 1 + PROJ.down, N = PROJ.size;
   const rect = { w: 0.5625 / k * N * PROJ.width, y: N / 2 * (1 - 1 / k) };
   rect.x = (N - rect.w) / 2; rect.h = (N - rect.y) * PROJ.height;
+  // MASKA: obraz len na prednej stene štítu (nie na bočné steny ani strechy vzadu).
+  // Obrys štítu v zábere Camera_Main (540×960 px, ako v _build/mmb3d/proj_img.py); spodok ide až na okraj plátna.
+  const camPx = (px, py) => [N / 2 + (px / 540 * 2 - 1) * 0.5625 / k * N / 2, N / 2 + (py / 960 * 2 - 1) / k * N / 2];
+  const mask = new Path2D();
+  PROJ.outline.forEach(([px, py], i) => { const [x, y] = camPx(px, py); i ? mask.lineTo(x, y) : mask.moveTo(x, y); });
+  { const [xr] = camPx(PROJ.outline.at(-1)[0], 0), [xl] = camPx(PROJ.outline[0][0], 0); mask.lineTo(xr, N); mask.lineTo(xl, N); mask.closePath(); }
+  const test = new URLSearchParams(location.search).has('projtest'); // ladenie: celá maska svieti na bielo
   if (cam) {
     const p = cam.getWorldPosition(new THREE.Vector3());
     const q = cam.getWorldQuaternion(new THREE.Quaternion());
@@ -170,6 +182,30 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   });
   if (!tb.isEmpty()) {
     const c = tb.getCenter(new THREE.Vector3()), sz = tb.getSize(new THREE.Vector3());
+    // spodok veže v skene chýba (visela by vo vzduchu): doplní sa omietnutá šachta s pôdorysom veže až po zem
+    let low = Infinity;
+    const shaft = new THREE.Box3();
+    const inFoot = (v, m) => v.x > tb.min.x + sz.x * m && v.x < tb.max.x - sz.x * m && v.z > tb.min.z + sz.z * m && v.z < tb.max.z - sz.z * m;
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh || !o.geometry.index) return;
+      const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < pa.count; i += 2) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (inFoot(vtx, 0.15)) low = Math.min(low, vtx.y); }
+    });
+    if (low > info.ground_y + 3 && low < Infinity) {
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry.index) return;
+        const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+        for (let i = 0; i < pa.count; i += 2) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (vtx.y > low - 0.5 && vtx.y < low + 4 && inFoot(vtx, -0.1)) shaft.expandByPoint(vtx); }
+      });
+      if (!shaft.isEmpty()) {
+        const w = shaft.max.x - shaft.min.x - 0.3, d = shaft.max.z - shaft.min.z - 0.3, h = low + 0.6 - info.ground_y;
+        const plaster = new THREE.MeshStandardMaterial({ color: new THREE.Color('#cdb894').multiplyScalar(0.46), roughness: 0.92, emissive: new THREE.Color('#2a2218') });
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plaster);
+        box.position.set((shaft.min.x + shaft.max.x) / 2, info.ground_y + h / 2, (shaft.min.z + shaft.max.z) / 2);
+        box.castShadow = box.receiveShadow = true;
+        inner.add(box);
+      }
+    }
     const towerW = inner.localToWorld(c.clone());
     const base = inner.localToWorld(new THREE.Vector3(c.x, info.ground_y + 1, c.z).add(new THREE.Vector3(nh.x, 0, nh.y).multiplyScalar(14)));
     const up = new THREE.SpotLight('#ffcf98', 2600, 90, 0.42, 0.6, 2);
@@ -197,7 +233,10 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
     update() {
       if (!camera || camera.position.distanceTo(near) > 260 || video.readyState < 2 || video.currentTime === lastT) return;
       lastT = video.currentTime;
-      ctx.drawImage(video, rect.x, rect.y, rect.w, rect.h);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, N, N);
+      ctx.save(); ctx.clip(mask);
+      if (test) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, N, N); } else ctx.drawImage(video, rect.x, rect.y, rect.w, rect.h);
+      ctx.restore();
       projTex.needsUpdate = true;
     },
   };

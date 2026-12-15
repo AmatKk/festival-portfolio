@@ -34,10 +34,11 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Zatvára sa krížikom alebo Esc.
   - Každá zastávka má vlastnú adresu `?w=<id>` a funguje aj tlačidlo Späť v prehliadači.
 - **Nádvorie MMB:** celý reálny 3D sken bez orezania (aj s vežou), pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
-  - Na štíte beží slučka zo skutočných rendrov mappingu (`assets/proj/mmb_mapping.mp4` a `.webm`, 44 s z AH/D/TTDMT Final). Obraz siaha od vrcholu štítu po vrch dverí (`PROJ.down` v `js/world/mmb.js`).
+  - Na štíte beží slučka zo skutočných rendrov mappingu (`assets/proj/mmb_mapping.mp4` a `.webm`, 44 s z AH a TTDMT Final; biely úsek D je vynechaný). Obraz je orezaný maskou len na prednú stenu štítu (`PROJ.outline`, test `?projtest` vysvieti masku na bielo). Obraz siaha od vrcholu štítu po vrch dverí (`PROJ.down` v `js/world/mmb.js`).
   - Veža je nasvietená zdola teplým svetlom a nádvorie má jemné svetlo zhora, aby nebolo úplne tmavé.
   - Balkón leží na tej istej priamke a v tej istej výške ako kamery všetkých stageov v rade (`config.js` → `camera.row`). Presun medzi radnicou a susedmi je preto čisto do strany, bez stúpania a bez pohybu dopredu či dozadu.
-  - Všetko za balkónom (zadná stena) je zo skenu vyrezané, ostali len stĺpy balkóna. Zvonka je tak nádvorie otvorené do festivalu.
+  - Celé zadné krídlo aj s balkónom je zo skenu vyrezané (všetko do 1,4 m pred kamerou, `CUT` v `js/world/mmb.js`). Zvonka je tak nádvorie otvorené do festivalu.
+  - Veža nemá v skene spodok, preto pod ňou stojí doplnená omietnutá šachta až po zem.
   - Z miesta mimo radu (hlavný stage, spoločné práce) kamera najprv dôjde na priamku vedľa radnice a dovnútra ide bokom (`lane` v `js/rig.js`).
   - Osvetlenie je mäkké a bez viditeľných zdrojov.
   - Projektor mimo obrazu nesvieti (three.js by tam inak svietil bielou).

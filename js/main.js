@@ -11,6 +11,7 @@ import { createRig } from './rig.js';
 import { createProjectPage } from './project.js';
 import { createUI } from './ui.js';
 import { onLang } from './i18n.js';
+import { reveal } from './reveal.js';
 import { refreshLEDs } from './world/led.js';
 import { buildEnvironment } from './world/environment.js';
 import { buildMainStage } from './world/mainStage.js';
@@ -82,7 +83,12 @@ function planStages(L) {
 
 const updaters = [];
 async function build() {
-  const [layout, mmbInfo] = await Promise.all([json('js/layout.json'), json('js/mmb_info.json')]);
+  // nadpisy na LED sa kreslia do canvasu písmom Goldman – musí byť načítané skôr (najviac 2,5 s, potom náhradné)
+  const fonts = Promise.race([
+    Promise.all([document.fonts.load('700 40px "Goldman"'), document.fonts.load('400 40px "Goldman"')]),
+    new Promise((r) => setTimeout(r, 2500)),
+  ]).catch(() => {});
+  const [layout, mmbInfo] = await Promise.all([json('js/layout.json'), json('js/mmb_info.json'), fonts]);
   planStages(layout);
   setLoad(0.05);
   buildEnvironment(scene, layout);
@@ -132,12 +138,14 @@ build().then(() => {
   scene.traverse((o) => { if (o.isMesh && (o.userData.work || o.userData.stop)) leds.push(o); });
   rig.setTargets(leds);
   renderer.setAnimationLoop(frame);
+  // dva snímky scény, potom úvodné odhalenie z loga (js/reveal.js)
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    document.getElementById('loading')?.classList.add('done');
     window.__ready = true;
+    reveal();
   }));
 }).catch((e) => {
   console.error(e);
+  document.getElementById('loading')?.classList.add('err');
   const p = document.querySelector('#loading p');
   if (p) p.textContent = 'Chyba pri načítaní: ' + e.message;
 });
