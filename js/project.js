@@ -3,6 +3,7 @@
 // Mimo panelu ostáva 3D: koliesko zoomuje stage, myš ním otáča. Zavretie: ✕, Esc (najprv panel), odchod z práce.
 import { CONTENT } from './content.js';
 import { t, onLang } from './i18n.js';
+import { createDetail } from './detail.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8M6 10v10h12V10"/></svg>';
@@ -15,6 +16,7 @@ export function createProjectPage(rig) {
   const scroller = root.querySelector('.pj-scroll');
   const body = root.querySelector('.pj-body');
   const lb = createLightbox();
+  const detail = createDetail(rig, lb); // stránka projektu pod 3D (shrinking hero)
   let openId = null, expanded = false;
   // obsah panelu sa odhalí maskou postupne (60 ms rozostup), keď sa panel otvorí
   const reveal = () => body.querySelectorAll('.rv').forEach((el, i) => {
@@ -90,7 +92,8 @@ export function createProjectPage(rig) {
     setTimeout(() => { if (!openId) root.hidden = true; }, 400);
   }
 
-  more.addEventListener('click', () => expand(true));
+  // práca -> stránka projektu pod 3D; detail hlavnej LED (O nás) -> panel
+  more.addEventListener('click', () => (openId === 'about' ? expand(true) : detail.open(openId)));
   sheet.querySelector('.pj-x').addEventListener('click', () => expand(false));
   // Esc zavrie najprv panel (capture – skôr než kamera odíde na hlavný stage)
   window.addEventListener('keydown', (e) => {

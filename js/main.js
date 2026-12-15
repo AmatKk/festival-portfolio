@@ -121,6 +121,7 @@ const fogNear = 0.0016, fogFar = 0.0006;
 
 function frame() {
   timer.update();
+  if (window.__pause3d) return; // stránka projektu celá zakrýva 3D (js/detail.js) -> nič nekresliť
   const dt = Math.min(timer.getDelta(), 0.1);
   const t = timer.getElapsed();
   rig.update(dt);

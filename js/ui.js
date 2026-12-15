@@ -125,7 +125,7 @@ export function createUI(rig) {
       if (!to) continue;
       let lab = '';
       if (to === 'edge') lab = '';
-      else if (id === 'home' || id === 'about') lab = t(ARROW_LAB[GROUP_OF[to]]);
+      else if (id === 'home' || id === 'about' || (GROUP_OF[to] !== GROUP_OF[id] && to !== 'home')) lab = t(ARROW_LAB[GROUP_OF[to]]);
       else lab = titleOf(to);
       $('.arrow-lab', a).textContent = lab;
       a.setAttribute('aria-label', lab || d);

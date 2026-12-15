@@ -28,11 +28,10 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
 - **Detail hlavnej LED (klik na ňu):** ľavým tlačidlom myši (na mobile prstom) sa ťahá po celej stene lediek, kolieskom sa približuje. Vľavo dole je „About us“ s panelom o oboch (fotka, rola, text, skilly z `content.js` → `people`).
 - **Up (vľavo hore):** vráti pohľad zhora z úvodu. Enter alebo scroll odtiaľ znova preletí na hlavný stage.
 - **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vpravo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js` a `js/ui.js`.
-- **Projekt:** keď kamera dorazí k práci, okolie sa stlmí a vľavo dole je „About the project“.
-  - Klik ho rozvinie do panelu s textami, údajmi a galériou (`js/project.js`).
-  - Panel sa scrolluje vo vnútri a mimo neho ostáva 3D (zoom, rozhliadanie).
-  - Zatvára sa krížikom alebo Esc.
-  - Každá zastávka má vlastnú adresu `?w=<id>` a funguje aj tlačidlo Späť v prehliadači.
+- **Projekt:** keď kamera dorazí k práci, okolie sa stlmí a vľavo dole je „About the project“. Z každej práce v rade vedie šípka dole na spoločné práce.
+  - Klik „odroluje“ 3D ako shrinking hero: obraz sa zmenší do zaobleného rámu a odíde hore, spod neho príde stránka projektu (`js/detail.js`). Scroll späť hore, ✕ alebo Esc vráti 3D. Kým je 3D celé schované, nevykresľuje sa (`window.__pause3d`).
+  - Rozloženie podľa inšpirácie „Hiveform – Nectar“ v našej estetike. Scéna 1440×900 (`--s`) obsahuje obrie dvojdielne slovo (názov rozdelený ako NEC/TAR), oblúk s hlavným obrázkom a matné sklo s číslom práce. Rohové UI (`--u`) tvorí zoznam prác v rade, koľajnica 001–00N, karta s menom a 3 údajmi, prepínač jazyka, „scroll down“ a karta WATCH/GALLERY v rohu. Nižšie nasleduje text, odkazy a galéria.
+  - Panel „About us“ pri hlavnej LED ostáva vysúvací (`js/project.js`).
 - **Nádvorie MMB:** celý reálny 3D sken bez orezania (aj s vežou), pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
   - Na štíte beží slučka zo skutočných rendrov mappingu (`assets/proj/mmb_mapping.mp4` a `.webm`, 44 s z AH a TTDMT Final; biely úsek D je vynechaný). Obraz je orezaný maskou len na prednú stenu štítu (`PROJ.outline`, test `?projtest` vysvieti masku na bielo). Obraz siaha od vrcholu štítu po vrch dverí (`PROJ.down` v `js/world/mmb.js`).
   - Veža je nasvietená zdola teplým svetlom a nádvorie má jemné svetlo zhora, aby nebolo úplne tmavé.
