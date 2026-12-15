@@ -79,11 +79,12 @@ export async function reveal() {
     { width: `${W}px`, height: `${H}px`, borderRadius: '0px' },
   ], { duration: DUR, easing: EASE_OPEN, fill: 'forwards' });
   const fly = flyName(DUR);
+  const tag = flyTag(DUR); // „Light · Video · VFX“ doletí medzi nadpis a Enter
   markFly = flyMark(DUR);
   root.classList.add('ld-grow');
-  await Promise.all([anim.finished, fly.finished, markFly?.finished]);
+  await Promise.all([anim.finished, fly.finished, tag.finished, markFly?.finished]);
   done();
-  fly.remove();
+  fly.remove(); tag.remove();
 }
 
 // Znak z načítavania odletí do ľavého horného rohu: animuje sa samotné logo v rohu (FLIP) zo stredu obrazovky.
@@ -98,6 +99,28 @@ function flyMark(dur) {
   const on = { opacity: 1, filter: 'none', visibility: 'visible' };
   return corner.animate([{ ...on, transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { ...on, transform: 'none' }],
     { duration: dur, easing: EASE_OPEN, fill: 'forwards' });
+}
+
+// Podtitul z načítavania (.ld-name i) doletí na svoje miesto v úvode (#intro .intro-tag): kópia cieľa, štart zmenšený na mieste zdroja.
+function flyTag(dur) {
+  const src = root.querySelector('.ld-name i');
+  const dst = document.querySelector('#intro .intro-tag');
+  if (!src || !dst) return { finished: Promise.resolve(), remove() {} };
+  const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
+  const cs = getComputedStyle(dst);
+  const el = dst.cloneNode(true);
+  el.setAttribute('aria-hidden', 'true');
+  Object.assign(el.style, {
+    position: 'fixed', left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, margin: '0', zIndex: '11', pointerEvents: 'none',
+    font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, textAlign: cs.textAlign, color: cs.color, textShadow: cs.textShadow,
+    transformOrigin: 'center center',
+  });
+  const s = a.height / b.height;
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+  document.body.appendChild(el);
+  src.style.transition = 'none'; src.style.opacity = '0';
+  const an = el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'none' }], { duration: dur, easing: EASE_OPEN, fill: 'forwards' });
+  return { finished: an.finished, remove: () => el.remove() };
 }
 
 // Kópia nadpisu presne nad skutočným nadpisom (#intro h1), viditeľný len riadok s menom.
