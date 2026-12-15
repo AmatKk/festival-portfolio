@@ -14,10 +14,14 @@ const deg = THREE.MathUtils.degToRad;
 // Projektor mimo obrazu nesvieti vôbec (map má len tento jeden SpotLight).
 const OUT = 'inSpotLightMap ? directLight.color * spotColor.rgb : directLight.color';
 if (THREE.ShaderChunk.lights_fragment_begin.includes(OUT))
-  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(OUT, 'inSpotLightMap ? directLight.color * spotColor.rgb : vec3( 0.0 )');
+  // svetlé miesta obrazu sa mäkko stlačia (c / (1 + 5c): biela 1 -> 0.17, stredné tóny ostávajú), aby biela projekcia
+  // nezlievala fasádu do bielej machule a farebný obsah ostal sýty
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(OUT, 'inSpotLightMap ? directLight.color * ( spotColor.rgb / ( 1.0 + 5.0 * spotColor.rgb ) ) : vec3( 0.0 )');
 
-// PROJ.down: o koľko (v podiele výšky pôvodného záberu) ide obraz nižšie – po vrch dverí. PROJ.width: doladenie šírky.
-const PROJ = { size: 768, down: 0.2, width: 1 };
+// PROJ.down: o koľko (v podiele výšky pôvodného záberu) väčšie je frustum projektora smerom dole.
+// PROJ.height: výška obrazu (od vrcholu štítu) – 0.92 = okná projekcie sedia na oknách skenu (Maťo 2026-12-15, červená vs. modrá).
+// PROJ.width: doladenie šírky.
+const PROJ = { size: 768, down: 0.2, width: 1, height: 0.92 };
 
 export async function buildMMB(scene, L, info, onProgress, camera) {
   // GitHub Pages posiela GLB gzipnutý: e.total = komprimovaná veľkosť, e.loaded = rozbalené bajty.
@@ -75,7 +79,7 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   // frustum projektora je o PROJ.down väčší, aby sa obraz zmestil až po vrch dverí; kužeľ pokryje celý štvorec
   const tanF = (1 + PROJ.down) * Math.tan(deg(vfov / 2));
   const cone = Math.min(1.5, Math.atan(tanF * Math.SQRT2));
-  const proj = new THREE.SpotLight(0xffffff, 34, 48, cone, 0, 0);
+  const proj = new THREE.SpotLight(0xffffff, 40, 48, cone, 0, 0);
   proj.map = projTex;
   proj.castShadow = true;
   proj.shadow.mapSize.set(2048, 2048);
@@ -86,7 +90,7 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   // obdĺžnik obrazu v plátne: šírka štítu ostáva, výška ide od vrcholu (v = 1) po vrch dverí (v = −1 − down)
   const k = 1 + PROJ.down, N = PROJ.size;
   const rect = { w: 0.5625 / k * N * PROJ.width, y: N / 2 * (1 - 1 / k) };
-  rect.x = (N - rect.w) / 2; rect.h = N - rect.y;
+  rect.x = (N - rect.w) / 2; rect.h = (N - rect.y) * PROJ.height;
   if (cam) {
     const p = cam.getWorldPosition(new THREE.Vector3());
     const q = cam.getWorldQuaternion(new THREE.Quaternion());
