@@ -1,6 +1,6 @@
 // Logo Valentko & Zvolenský – generované z _build/logo/build_marks.py (neupravovať ručne).
 // Znak = vrstvy: pevná plocha (d) alebo svetlo (d + g = smer prechodu, s = [offset, krytie], u = jednotky znaku namiesto bbox).
-// markSVG(id, {color}) vráti <svg> monogramu, viewBox výška 100.
+// markSVG(id, {color}) vráti <svg> monogramu, viewBox výška 100. Plochy majú stroke="none" – web má globálne svg { stroke } pre ikony.
 export const MARKS = {
  "a": {
   "name": "Spoj",
@@ -385,11 +385,11 @@ export function markSVG(id = DEFAULT_MARK, { color = 'currentColor', title = 'Va
   const u = 'vz' + id + Math.random().toString(36).slice(2, 7);
   let defs = '', inner = '';
   (m.L || []).forEach((l, i) => {
-    if (!l.g) { inner += `<path class="vz-solid" d="${l.d}" fill="${color}"/>`; return; }
+    if (!l.g) { inner += `<path class="vz-solid" d="${l.d}" fill="${color}" stroke="none"/>`; return; }
     const gid = `${u}g${i}`, [x1, y1, x2, y2] = l.g;
     defs += `<linearGradient id="${gid}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"${l.u ? ' gradientUnits="userSpaceOnUse"' : ''}>`
       + l.s.map(([o, a]) => `<stop offset="${o}" stop-color="${color}" stop-opacity="${a}"/>`).join('') + '</linearGradient>';
-    inner += `<path class="vz-cone" d="${l.d}" fill="url(#${gid})"/>`;
+    inner += `<path class="vz-cone" d="${l.d}" fill="url(#${gid})" stroke="none"/>`;
   });
   if (m.line) inner += `<polyline class="vz-line" points="${m.line}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>`
     + `<circle class="vz-dot" cx="${m.end[0]}" cy="${m.end[1]}" r="6.5" fill="${color}"/><circle class="vz-glow" cx="${m.end[0]}" cy="${m.end[1]}" r="17" fill="${color}" opacity=".18"/>`;
