@@ -24,7 +24,7 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Práce sú v troch samostatných posuvných pruhoch: Martin vľavo, Adam vpravo, spoločné o riadok nižšie.
   - Keď stojíš na práci ďalej od Main stage, jej pruh sa odroluje tak, aby bola hneď pri Main stage. Práce medzi nimi zajdú pod Main stage. Spoločné sa centrujú (`syncLists` v `js/ui.js`).
   - Pruhy sa dajú posúvať aj kolieskom alebo ťahaním myšou. Klik na položku presunie kameru priamo tam.
-- **Drone view (vľavo hore):** vráti pohľad zhora z úvodu.
+- **Drone view (vľavo hore):** vráti pohľad zhora z úvodu. Po obnovení stránky (F5) začne stránka vždy tu; odkazy s `?w=` fungujú ďalej.
 - **About the project / About us** je v strede dole. Na stránke projektu sa šípkou hore vpravo dole vrátiš na 3D.
 - **Detail hlavnej LED (klik na ňu):** ľavým tlačidlom myši (na mobile prstom) sa ťahá po celej stene lediek, kolieskom sa približuje. Vľavo dole je „About us“ s panelom o oboch (fotka, rola, text, skilly z `content.js` → `people`).
 - **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vpravo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js` a `js/ui.js`.
@@ -33,7 +33,7 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Rozloženie podľa inšpirácie „Hiveform – Nectar“ v našej estetike. Scéna 1440×900 (`--s`) obsahuje obrie dvojdielne slovo (názov rozdelený ako NEC/TAR), oblúk s hlavným obrázkom a matné sklo s číslom práce. Rohové UI (`--u`) tvorí zoznam prác v rade, koľajnica 001–00N, karta s menom a 3 údajmi, prepínač jazyka, „scroll down“ a karta WATCH/GALLERY v rohu. Nižšie nasleduje text, odkazy a galéria.
   - Panel „About us“ pri hlavnej LED ostáva vysúvací (`js/project.js`).
 - **Nádvorie MMB:** celý reálny 3D sken bez orezania (aj s vežou), pohľad presne z balkóna, odkiaľ sa reálne premietalo, len so širším objektívom.
-  - Na štíte beží slučka zo skutočných rendrov mappingu (`assets/proj/mmb_mapping.mp4` a `.webm`, 44 s z AH a TTDMT Final; biely úsek D je vynechaný). Obraz je orezaný maskou len na prednú stenu štítu (`PROJ.outline`, test `?projtest` vysvieti masku na bielo). Obraz siaha od vrcholu štítu po vrch dverí (`PROJ.down` v `js/world/mmb.js`).
+  - Na štíte beží 99 s slučka (`assets/proj/mmb_mapping.mp4` a `.webm`): skutočné rendre AH a TTDMT, AI klipy pre fasádu (Matro_Ai) a abstraktné farebné úseky (špirála, plazma, fraktál). Skladá ju `_build/mmb3d/build_projection_loop.py`, biely úsek D je vynechaný. Obraz je orezaný maskou len na prednú stenu štítu (`PROJ.outline`, test `?projtest` vysvieti masku na bielo). Obraz siaha od vrcholu štítu po vrch dverí (`PROJ.down` v `js/world/mmb.js`).
   - Veža je nasvietená zdola teplým svetlom a nádvorie má jemné svetlo zhora, aby nebolo úplne tmavé.
   - Balkón leží na tej istej priamke a v tej istej výške ako kamery všetkých stageov v rade (`config.js` → `camera.row`). Presun medzi radnicou a susedmi je preto čisto do strany, bez stúpania a bez pohybu dopredu či dozadu.
   - Celé zadné krídlo aj s balkónom je zo skenu vyrezané (všetko do 1,4 m pred kamerou, `CUT` v `js/world/mmb.js`). Zvonka je tak nádvorie otvorené do festivalu.
@@ -43,7 +43,7 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
   - Projektor mimo obrazu nesvieti (three.js by tam inak svietil bielou).
   - Sken sa exportuje skriptom `_build/mmb3d/export_mmb_raw.py`.
   - Texty a fotky sú z avfx.sk (bakalársky projekt), fotky sú v `assets/works/mmb/`.
-- **Hlavný stage:** kryštály sú zatiaľ vypnuté (`SHOW_GEMS` v `js/world/mainStage.js`), kým nepríde stage postavený v Depence.
+- **Hlavný stage:** rampa so svetlami a lišta s beamami sú tesne nad ledkami, nič nevisí vysoko vo vzduchu. Kryštály sú zatiaľ vypnuté (`SHOW_GEMS` v `js/world/mainStage.js`), kým nepríde stage postavený v Depence.
 
 ## Spustenie lokálne
 

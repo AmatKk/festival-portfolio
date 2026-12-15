@@ -14,9 +14,9 @@ const deg = THREE.MathUtils.degToRad;
 // Projektor mimo obrazu nesvieti vôbec (map má len tento jeden SpotLight).
 const OUT = 'inSpotLightMap ? directLight.color * spotColor.rgb : directLight.color';
 if (THREE.ShaderChunk.lights_fragment_begin.includes(OUT))
-  // svetlé miesta obrazu sa mäkko stlačia (c / (1 + 5c): biela 1 -> 0.17, stredné tóny ostávajú), aby biela projekcia
+  // svetlé miesta obrazu sa mäkko stlačia podľa jasu (c / (1 + 5·max): biela 1 -> 0.17, farby ostanú sýte), aby biela projekcia
   // nezlievala fasádu do bielej machule a farebný obsah ostal sýty
-  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(OUT, 'inSpotLightMap ? directLight.color * ( spotColor.rgb / ( 1.0 + 5.0 * spotColor.rgb ) ) : vec3( 0.0 )');
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(OUT, 'inSpotLightMap ? directLight.color * ( spotColor.rgb / ( 1.0 + 5.0 * max( max( spotColor.r, spotColor.g ), spotColor.b ) ) ) : vec3( 0.0 )');
 
 // PROJ.down: o koľko (v podiele výšky pôvodného záberu) väčšie je frustum projektora smerom dole.
 // PROJ.height: výška obrazu (od vrcholu štítu) – 0.92 = okná projekcie sedia na oknách skenu (Maťo 2026-12-15, červená vs. modrá).

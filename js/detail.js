@@ -71,7 +71,7 @@ export function createDetail(rig, lb) {
     const imgs = [[w.image, title], ...(w.gallery ?? []).map(([s, c]) => [s, t(c)])].filter(([src]) => src);
     const when = (w.meta ?? []).find(([k]) => k === 'when' || k === 'year');
     const person = w.owner === 'joint' ? null : PERSON[w.owner]?.();
-    const name = person ? person.name : 'VALENTKO & ZVOLENSKÝ';
+    const name = person ? person.name : 'VALENTKO X ZVOLENSKÝ';
     const thumb = imgs[1]?.[0] ?? imgs[0]?.[0] ?? null;
     const pad = (n) => String(n).padStart(3, '0');
     let d = 0; const D = () => `style="--d:${(d += 0.06).toFixed(2)}s"`;

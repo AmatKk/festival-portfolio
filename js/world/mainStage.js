@@ -197,7 +197,8 @@ export async function buildMainStage(scene) {
   for (const x of [-27.6, 27.6]) for (let k = 0; k < 10; k++) {
     const b = box(2, 1, 1.4, black, x, 20 - k * 1.1, 47.5); b.rotation.x = -k * 0.025; g.add(b);
   }
-  const TRUSS_Y = px2(960, 352, 50)[1];
+  // rampa so svetlami tesne nad ledkami (Maťo 2026-12-15: nič nesmie levitovať vysoko vo vzduchu); vrch hlavnej LED je na 21
+  const TRUSS_Y = 23.2;
   for (const x of [-49, 49]) g.add(box(1.4, TRUSS_Y, 1.4, steel, x, TRUSS_Y / 2, 48));
   // truss nad LED (dvojitý nosník s diagonálami)
   for (const dy of [-0.5, 0.5]) g.add(box(100, 0.35, 0.35, steel, 0, TRUSS_Y + dy, 50));
@@ -262,8 +263,9 @@ export async function buildMainStage(scene) {
   const beamGeo = new THREE.ConeGeometry(1, 1, 20, 1, true);
   beamGeo.translate(0, -0.5, 0); beamGeo.rotateX(Math.PI);
   const beamCols = ['#ffffff', P.cool, '#ffffff', '#cfe0ff'];
-  const BEAM_Y = 33;
-  g.add(box(100, 0.7, 0.7, steel, 0, BEAM_Y, 58));
+  const BEAM_Y = 22; // lišta s beamami hneď nad hlavnou LED (za ňou), beamy svietia len nahor
+  g.add(box(90, 0.7, 0.7, steel, 0, BEAM_Y, 58));
+  for (const x of [-45, 45]) g.add(box(0.7, BEAM_Y, 0.7, steel, x, BEAM_Y / 2, 58)); // nohy lišty až na zem
   for (let k = 0; k < 8; k++) {
     const x = -42 + k * 84 / 7;
     dots.push({ p: toWorld(x, BEAM_Y + 0.6, 58), c: '#ffffff', k: 2.6 });

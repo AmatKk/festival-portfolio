@@ -38,7 +38,7 @@ export function createProjectPage(rig) {
     const P = CONTENT.people;
     const imgs = [P.mato, P.adam].flatMap((p) => (p.photos ?? []).filter(Boolean).map((src) => [src, p.name]));
     body.innerHTML = `
-      <header class="rv"><h2>VALENTKO &amp; ZVOLENSKÝ</h2><p class="pj-sub">${esc(t(CONTENT.school))}</p></header>
+      <header class="rv"><h2>VALENTKO X ZVOLENSKÝ</h2><p class="pj-sub">${esc(t(CONTENT.school))}</p></header>
       ${person(P.mato)}${person(P.adam)}
       ${imgs.length ? `<div class="pj-gallery">${imgs.map(([src, cap], i) => `<figure class="rv"><button type="button" data-i="${i}" aria-label="${esc(t('zoom'))} ${i + 1}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button></figure>`).join('')}</div>` : ''}
       <p class="pj-end"><button class="pj-back" type="button">${ICON_HOME}${esc(t('back'))}</button></p>`;
