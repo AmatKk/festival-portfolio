@@ -613,3 +613,14 @@ body[data-mode="fly"] .map-btn { pointer-events: none; }
 /* podtitul tesne nad Enter (v načítavaní už nie je, objaví sa spolu s tlačidlom) */
 .intro.rv-in .intro-tag { animation: rv-fade .7s var(--ease-out) both .3s; }
 .intro .intro-tag { margin: -6px 0 24px; font: 400 clamp(11px, 1.15vw, 16px)/1 var(--head); letter-spacing: .32em; text-transform: uppercase; color: var(--mute); padding-left: .32em; }
+
+/* šípky hore/dole (napr. „Joint work“): rovnaký oranžový sklenený rámček ako bočné, šípka vedľa textu */
+.arrow[data-dir="up"], .arrow[data-dir="down"] { flex-direction: row; gap: 8px; padding: 8px 16px 8px 10px; border-radius: 12px; background: var(--glass); border: 1px solid var(--acc);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 0 22px rgba(255, 138, 60, .18); transition: border-color .2s, box-shadow .25s, background-color .2s, opacity .3s; }
+.arrow[data-dir="down"] { bottom: 18px; }
+.arrow[data-dir="up"] svg, .arrow[data-dir="down"] svg { width: 24px; height: 24px; stroke-width: 1.4; color: var(--acc); filter: none; }
+.arrow[data-dir="up"] .arrow-lab, .arrow[data-dir="down"] .arrow-lab { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .arrow[data-dir="up"]:hover, .arrow[data-dir="down"]:hover { background: rgba(255, 138, 60, .14); box-shadow: 0 0 30px rgba(255, 138, 60, .35); }
+}
+@media (max-width: 820px) { .arrow[data-dir="up"], .arrow[data-dir="down"] { padding: 8px; } }
