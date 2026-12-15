@@ -72,6 +72,7 @@ export function createDetail(rig, lb) {
     const when = (w.meta ?? []).find(([k]) => k === 'when' || k === 'year');
     const person = w.owner === 'joint' ? null : PERSON[w.owner]?.();
     const name = person ? person.name : 'VALENTKO X ZVOLENSKÝ';
+    const nameHtml = person ? esc(name) : 'VALENTKO <span class="nx">x</span> ZVOLENSKÝ';
     const thumb = imgs[1]?.[0] ?? imgs[0]?.[0] ?? null;
     const pad = (n) => String(n).padStart(3, '0');
     let d = 0; const D = () => `style="--d:${(d += 0.06).toFixed(2)}s"`;
@@ -91,7 +92,7 @@ export function createDetail(rig, lb) {
         <div class="pd-bio">
           ${person?.photo ? `<div class="pd-face rv" style="--d:.35s;background-image:url('${esc(person.photo)}')" role="img" aria-label="${esc(name)}"></div>` : '<div class="pd-face pd-face-empty rv" style="--d:.35s" aria-hidden="true"></div>'}
           <div class="pd-bio-t">
-            <span class="pd-name rv" style="--d:.4s">${esc(name)}</span>
+            <span class="pd-name rv" style="--d:.4s">${nameHtml}</span>
             <span class="pd-role rv" style="--d:.46s">${esc(t(w.sub))}</span>
             <dl class="pd-lines">${meta.filter(([k]) => k !== t('client')).slice(0, 3).map(([k, v]) => `<div class="rv" ${D()}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           </div>

@@ -624,3 +624,6 @@ body[data-mode="fly"] .map-btn { pointer-events: none; }
   .arrow[data-dir="up"]:hover, .arrow[data-dir="down"]:hover { background: rgba(255, 138, 60, .14); box-shadow: 0 0 30px rgba(255, 138, 60, .35); }
 }
 @media (max-width: 820px) { .arrow[data-dir="up"], .arrow[data-dir="down"] { padding: 8px; } }
+
+/* „x“ v mene Valentko x Zvolenský vždy malé (inak všade uppercase) */
+.nx { text-transform: none; }
