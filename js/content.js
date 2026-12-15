@@ -63,7 +63,7 @@ export const CONTENT = {
     },
     // zdroj: avfx.sk/02-projekty/bakalarsky-projekt-0 (bakalársky projekt, AVFX FTF VŠMU)
     mmb: {
-      owner: 'mato', title: { en: 'OLD TOWN HALL', sk: 'STARÁ RADNICA' },
+      owner: 'mato', title: 'TIGH x VŠMU',
       sub: { en: 'projection mapping · bachelor’s project', sk: 'projekcia · bakalársky projekt' },
       image: 'assets/works/mmb/_DSC9002.jpg',
       meta: [
