@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>V&amp;Z logo – návrhy v2</title><style>
+<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>V&amp;Z logo – návrhy v3</title><style>
 @font-face{font-family:Goldman;font-weight:700;src:url(assets/fonts/goldman-bold.woff2) format('woff2')}
 @font-face{font-family:Goldman;font-weight:400;src:url(assets/fonts/goldman-regular.woff2) format('woff2')}
 :root{--ink:#f2efe8;--mute:#9e9ba6;--acc:#ff8a3c;--bg:#05060a}
@@ -37,11 +37,11 @@ footer{margin-top:28px;color:var(--mute);border-top:1px solid #ffffff1f;padding-
 @media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}body{padding:28px}header{display:block}header p{text-align:left;margin-top:14px}}
 @media (max-width:640px){.grid{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>Valentko &amp; Zvolenský<br>logo – návrhy v2</h1>
-<p>Podľa výberu z v1: V ako lúč (z B) s novým Z a prerez (z C), ktorý je lúčom a rozširuje sa. Každý návrh: veľký znak, zápis na tmavom a krémovom, malé veľkosti.</p></header>
+<header><h1>Valentko &amp; Zvolenský<br>logo – návrhy v3</h1>
+<p>Hore výber z v2: C1 Klin s lúčom namiesto V. Nižšie ostali návrhy v2 (V ako lúč s novým Z, prerez ako lúč). Každý návrh: veľký znak, zápis na tmavom a krémovom, malé veľkosti.</p></header>
 <main id="g"></main>
 <details><summary>Návrhy v1 (pre porovnanie)</summary><div class="v1" id="v1"></div></details>
-<footer><span>Inšpirácia: EKLA, huni, SPOT, Light, fuse, hive, Light Forms</span><span>15. 12. 2026 · v2</span></footer>
+<footer><span>Inšpirácia: EKLA, huni, SPOT, Light, fuse, hive, Light Forms</span><span>15. 12. 2026 · v3</span></footer>
 <script type="module">
 import { MARKS, BOARD, markSVG } from './js/logo.js';
 const D = {
@@ -49,6 +49,8 @@ const D = {
   b2: 'Z je len obrys, ako maska pri projekčnom mappingu, a V je lúč, ktorý ju nasvecuje. Najľahšie Z, v malej veľkosti tenké.',
   b3: 'Z ako šablóna (stencil) na flightcase. Štrbiny oddeľujú linky od diagonály. Pevné a technické oproti mäkkému V.',
   b4: 'Pevná je len diagonála Z. Vrchná a spodná linka sú lúče, ktoré vychádzajú z jej koncov, rozširujú sa a slabnú. Celý znak je zo svetla.',
+  c4: 'Kužeľ svetla z B namiesto pevného V, klin z C1 prereže lúč aj Z. Lúč hore slabne do stratena ako pri B.',
+  c5: 'To isté, ale lúč hore nezmizne úplne (slabne len na tretinu). Klin je tak viditeľný v celom V a znak drží tvar aj v malej veľkosti.',
   c1: 'Prerez je klin: zľava je takmer neviditeľný, doprava sa rozširuje. Je to čistý negatív bez svetla a v malej veľkosti funguje najlepšie.',
   c2: 'Ten istý klin svieti a za Z pokračuje von ako lúč (EKLA). Svetlo akoby prešlo cez písmená.',
   c3: 'Vodorovný lúč z bodu (objektív) naľavo prejde stredom oboch písmen a rozširuje sa. Odkaz na projekciu a mapping.',
@@ -61,6 +63,6 @@ const col = (id) => `<section class="col">
   <div class="tile cream">${lock(id)}</div>
   <div><div class="small">${[48,32,20,16].map(s=>`<div><span style="height:${s}px;display:flex">${markSVG(id).replace('class="vz-mark"',`class="vz-mark" style="height:${s}px"`)}</span>${s}px</div>`).join('')}</div>
   <p class="desc">${D[id]}</p><a class="pv" href="./?logo=${id}">Pozri v intre webu →</a></div></section>`;
-document.getElementById('g').innerHTML = Object.entries(BOARD.v2).map(([t, ids]) => `<h2>${t}</h2><div class="grid">${ids.map(col).join('')}</div>`).join('');
+document.getElementById('g').innerHTML = [...Object.entries(BOARD.v3), ...Object.entries(BOARD.v2)].map(([t, ids]) => `<h2>${t}</h2><div class="grid">${ids.map(col).join('')}</div>`).join('');
 document.getElementById('v1').innerHTML = BOARD.v1.map(id => `<div>${markSVG(id)}<span>${id.toUpperCase()} ${MARKS[id].name}</span></div>`).join('');
 </script></body></html>
