@@ -198,7 +198,8 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
         for (let i = 0; i < pa.count; i += 2) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (vtx.y > low - 0.5 && vtx.y < low + 4 && inFoot(vtx, -0.1)) shaft.expandByPoint(vtx); }
       });
       if (!shaft.isEmpty()) {
-        const w = shaft.max.x - shaft.min.x - 0.3, d = shaft.max.z - shaft.min.z - 0.3, h = low + 0.6 - info.ground_y;
+        // šachta končí tesne POD najnižším bodom skenu veže a je o kus užšia -> nikde nezakryje skutočný model
+        const w = shaft.max.x - shaft.min.x - 1.2, d = shaft.max.z - shaft.min.z - 1.2, h = low - 0.25 - info.ground_y;
         const plaster = new THREE.MeshStandardMaterial({ color: new THREE.Color('#cdb894').multiplyScalar(0.46), roughness: 0.92, emissive: new THREE.Color('#2a2218') });
         const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plaster);
         box.position.set((shaft.min.x + shaft.max.x) / 2, info.ground_y + h / 2, (shaft.min.z + shaft.max.z) / 2);
