@@ -646,9 +646,9 @@ body[data-at="about"] .pj-sheet { height: calc(100vh - 84px - 14px - var(--navh)
    ========================================================================================= */
 /* počas preletu do LED sa UI nad 3D stratí */
 body[data-gal="1"] :is(.nav, .arrow, .project, .lang, .up-btn, .corner-logo, .map-btn, .zoom-hint, .tip) { opacity: 0 !important; pointer-events: none !important; transition: opacity .3s; }
-.gal { position: fixed; inset: 0; z-index: 30; background: #050507; opacity: 0; filter: blur(14px); transform: scale(1.12);
-  transition: opacity .55s var(--ease-out), filter .6s var(--ease-out), transform .7s var(--ease-out); }
-.gal.on { opacity: 1; filter: none; transform: none; }
+.gal { position: fixed; inset: 0; z-index: 30; background: #050507; } /* nasadí sa presne na obraz LED, bez prelínania */
+.gal :is(.gal-head, .gal-x) { opacity: 0; transform: translateY(-6px); transition: opacity .35s, transform .45s var(--ease-out); }
+.gal.ui :is(.gal-head, .gal-x) { opacity: 1; transform: none; transition-delay: .55s; }
 .gal-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .gal-head { position: absolute; top: 18px; left: 20px; display: flex; align-items: baseline; gap: 14px; pointer-events: none; text-shadow: 0 1px 10px rgba(0,0,0,.8); }
 .gal-brand { font: 700 15px/1 var(--head); letter-spacing: .04em; color: var(--ink); }
@@ -668,4 +668,4 @@ body[data-gal="1"] :is(.nav, .arrow, .project, .lang, .up-btn, .corner-logo, .ma
   .gal-x { padding: 0 8px; }
   .gal-hint { font-size: 11px; white-space: normal; width: max-content; max-width: calc(100vw - 40px); text-align: center; }
 }
-@media (prefers-reduced-motion: reduce) { .gal { transition: opacity .2s; filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gal :is(.gal-head, .gal-x) { transition: none; } }

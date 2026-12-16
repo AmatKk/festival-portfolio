@@ -247,7 +247,7 @@ export function createRig(camera, dom) {
     for (const p of pts) { const d = p.clone().sub(center); w = Math.max(w, Math.abs(d.dot(right)) * 2); h = Math.max(h, Math.abs(d.y) * 2); }
     const fov = camera.fov * 0.9;
     const vf = deg(fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
-    const dist = Math.min(h / 2 / Math.tan(vf), w / 2 / Math.tan(hf)) * 0.8; // LED presahuje obraz -> vidno len ledky
+    const dist = Math.min(h / 2 / Math.tan(vf), w / 2 / Math.tan(hf)) * 0.96; // LED akurát zakryje celý obraz
     const pos = center.clone().addScaledVector(n, dist);
     return { pos, quat: quatLooking(pos, center), fov };
   }
@@ -378,6 +378,10 @@ export function createRig(camera, dom) {
   const dive = { v: 0, t: 0 };
   dom.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (document.body.dataset.detail === '1') { // stránka projektu je otvorená: zvyšok gesta patrí jej
+      emit('festival:pagescroll', { id: st.at, px: e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1) });
+      return;
+    }
     if (atIntro()) { if (e.deltaY > 0) enter(); return; }
     if (st.mode !== 'stop' || st.pose?.noZoom) return;
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
@@ -390,13 +394,11 @@ export function createRig(camera, dom) {
       dive.t = setTimeout(() => { dive.v = 0; emit('festival:overscroll', { v: 0 }); }, 650);
       return;
     }
-    // pri práci: úplne oddialené a scrolluje sa ďalej nadol -> rovnaký „ponor“, otvorí sa stránka projektu (ako tlačidlo About)
+    // pri práci: úplne oddialené a scrolluje sa ďalej nadol -> stránka projektu je hneď pod prácou a scroll rovno pokračuje
+    // do nej (bez plnenia tlačidla). Ďalšie udalosti toho istého gesta (trackpad ich drží na plátne) idú tiež do stránky.
     if (CONTENT.works[st.at] && px > 0 && view.zoomT <= 0 && view.zoom < 0.03) {
-      dive.v = Math.min(1, dive.v + Math.min(120, px) / DIVE);
-      clearTimeout(dive.t);
-      if (dive.v >= 1) { dive.v = 0; emit('festival:overscroll', { v: 0 }); emit('festival:dive', { id: st.at }); return; }
-      emit('festival:overscroll', { v: dive.v });
-      dive.t = setTimeout(() => { dive.v = 0; emit('festival:overscroll', { v: 0 }); }, 650);
+      if (dive.v) { dive.v = 0; clearTimeout(dive.t); emit('festival:overscroll', { v: 0 }); }
+      emit('festival:pagescroll', { id: st.at, px });
       return;
     }
     if (dive.v) { dive.v = 0; clearTimeout(dive.t); emit('festival:overscroll', { v: 0 }); }

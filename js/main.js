@@ -105,7 +105,7 @@ async function build() {
   // krajné LED hlavného stageu: nekonečná stena projektov (ťahať, klik = vstup do galérie cez celú obrazovku)
   const wall = await buildWall(main.wallPanels);
   updaters.push(wall);
-  wallInput(wall, rig, camera, canvas, (mesh, id) => gallery.open(mesh, id));
+  wallInput(wall, rig, camera, canvas, (entry) => gallery.open(wall, entry));
   setLoad(0.2);
   updaters.push(await buildSideStages(scene, layout));
   updaters.push(buildCrowd(scene, layout));
@@ -135,7 +135,7 @@ async function build() {
 const rig = createRig(camera, canvas);
 const fmap = createMap(rig, camera);
 createProjectPage(rig);
-const gallery = createGallery(rig);
+const gallery = createGallery(rig, camera);
 createUI(rig);
 onLang(() => refreshLEDs());
 const timer = new THREE.Timer(); timer.connect(document);

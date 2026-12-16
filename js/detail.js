@@ -146,7 +146,8 @@ export function createDetail(rig, lb) {
     tween = requestAnimationFrame(step);
   }
 
-  function open(id) {
+  // scroll: otvorené scrollom pod prácou – žiadne automatické odrolovanie, stránka ide presne za kolieskom/trackpadom
+  function open(id, { scroll = 0 } = {}) {
     if (!render(id)) return;
     openId = id;
     pd.hidden = false;
@@ -155,7 +156,16 @@ export function createDetail(rig, lb) {
     opening = true; // skôr než onScroll – inak by poloha 0 hneď stránku zavrela
     scroller.scrollTop = 0;
     onScroll();
+    if (scroll) {
+      scrollBy(scroll);
+      setTimeout(() => { opening = false; }, 400);
+      return;
+    }
     toY(innerHeight, 1100, () => { opening = false; pd.querySelector('.pd-x')?.focus({ preventScroll: true }); });
+  }
+  function scrollBy(px) {
+    cancelAnimationFrame(tween); tween = 0;
+    scroller.scrollBy({ top: px, behavior: Math.abs(px) > 40 && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
   }
 
   // animated: odroluje späť (3D sa vráti); inak hneď
@@ -183,5 +193,5 @@ export function createDetail(rig, lb) {
   window.addEventListener('festival:unfocus', () => close(false));
   addEventListener('resize', () => { if (openId) { fit(); onScroll(); } });
   onLang(() => { if (openId) { const y = scroller.scrollTop; render(openId); pd.classList.add('ready'); scroller.scrollTop = y; } });
-  return { open, close, isOpen: () => !!openId };
+  return { open, close, scrollBy, isOpen: () => !!openId };
 }

@@ -9,9 +9,9 @@ import { t, onLang } from '../i18n.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const COLS = 6, ROWS = 4, TW = 340, TH = 340, GAP = 12;
-const PW = COLS * TW, PH = ROWS * TH; // perióda 2040 × 1360 px
-const SHOW_COLS = 2.6; // koľko stĺpcov vidno na paneli naraz
+export const COLS = 6, ROWS = 4, TW = 340, TH = 340, GAP = 12;
+export const PW = COLS * TW, PH = ROWS * TH; // perióda 2040 × 1360 px
+const SHOW_COLS = 3; // aj galéria (js/gallery.js) začína presne s týmto záberom // koľko stĺpcov vidno na paneli naraz
 const FONT = '"Goldman", "Bahnschrift", "Arial Narrow", Arial, sans-serif';
 const GROUP_COL = { mato: '#ff8a3c', adam: '#6eaaff', joint: '#ff5a96' };
 
@@ -43,8 +43,10 @@ function cover(ctx, im, x, y, w, h) {
   ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h);
 }
 
-async function paint(cv, list) {
+// scale: väčší obraz toho istého (galéria cez celú obrazovku), grid: jemná mriežka pixelov LED
+async function paint(cv, list, { scale = 1, grid = true } = {}) {
   const ctx = cv.getContext('2d');
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.fillStyle = '#060609'; ctx.fillRect(0, 0, PW, PH);
   const ims = await Promise.all(list.map((it) => load(it.src)));
   for (let c = 0; c < COLS; c++) {
@@ -80,9 +82,12 @@ async function paint(cv, list) {
     }
   }
   // jemná mriežka pixelov LED
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  for (let x = 0; x < PW; x += 5) ctx.fillRect(x, 0, 1, PH);
-  for (let y = 0; y < PH; y += 5) ctx.fillRect(0, y, PW, 1);
+  if (grid) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let x = 0; x < PW; x += 5) ctx.fillRect(x, 0, 1, PH);
+    for (let y = 0; y < PH; y += 5) ctx.fillRect(0, y, PW, 1);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 // panely: [{ mesh, w, h }] (rozmery panelu v metroch kvôli pomeru strán)
@@ -113,8 +118,15 @@ export async function buildWall(panels) {
     return list[c * ROWS + r]?.id ?? null;
   }
   let last = 0;
+  // dlaždica v súradniciach periódy (px plátna, y nadol, nezabalené) -> práca; rovnaké rozloženie ako na LED
+  function idAtPx(x, y) {
+    const c = ((Math.floor(x / TW) % COLS) + COLS) % COLS;
+    const yy = ((y - (c % 2) * TH / 2) % PH + PH) % PH, r = Math.floor(yy / TH);
+    return list[c * ROWS + r]?.id ?? null;
+  }
   return {
-    walls, idAt,
+    walls, idAt, idAtPx,
+    paint: (canvas, opts) => paint(canvas, list, opts),
     update(t) {
       const dt = Math.min(0.1, Math.max(0, t - last)); last = t;
       for (const w of walls) {
@@ -184,7 +196,7 @@ export function wallInput(wall, rig, camera, dom, onEnter) {
     e.stopPropagation();
     g.w.drag = false;
     document.body.classList.remove('dragging');
-    if (!g.moved) { showTip(false); onEnter?.(g.w.mesh, wall.idAt(g.w, g.uv)); }
+    if (!g.moved) { showTip(false); onEnter?.(g.w); }
     else { g.w.vx = Math.max(-0.6, Math.min(0.6, g.w.vx)); g.w.vy = Math.max(-0.6, Math.min(0.6, g.w.vy)); }
     eat = true; g = null;
     setTimeout(() => { eat = false; }, 450); // po dotyku nemusí prísť click
