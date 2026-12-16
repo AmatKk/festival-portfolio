@@ -15,6 +15,9 @@ UI.mapCamp = { en: 'Camping', sk: 'Kemp' };
 UI.mapRides = { en: 'Rides & circus', sk: 'Atrakcie a cirkus' };
 UI.mapBack = { en: 'Backstage', sk: 'Backstage' };
 UI.mapEntrance = { en: 'Entrance', sk: 'Vstup' };
+UI.mapBar = { en: 'Bars', sk: 'Bary' };
+UI.mapFoh = { en: 'Sound & light desk', sk: 'Zvuk a svetlá (FOH)' };
+UI.mapStages = { en: 'Stages', sk: 'Stage' };
 UI.mapIn = { en: 'Zoom in', sk: 'Priblížiť' };
 UI.mapOut = { en: 'Zoom out', sk: 'Oddialiť' };
 UI.mapFit = { en: 'Whole map', sk: 'Celá mapa' };
@@ -28,7 +31,17 @@ const GROUPS = [
   { g: 'joint', lab: 'toJoint', col: '#ff5a96' },
 ];
 // mapa: x doprava, y k hlavnému stageu -> SVG: x, -y (hlavný stage hore, ako pohľad z dronu)
-const B = { x0: -350, x1: 350, y0: -45, y1: 445 };
+const B = { x0: -410, x1: 410, y0: -95, y1: 480 };
+// služby na mape: okrúhle ikonky (lineart 24×24 ako zvyšok webu)
+const FAC = {
+  food: { lab: 'mapFood', d: 'M7 3v7M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 10v11M17 3c-2.2 1.2-3.4 4-3.4 7.5H17V21' },
+  bar: { lab: 'mapBar', d: 'M5 4h14l-1.8 7.5a5.3 5.3 0 0 1-10.4 0zM12 16.5V20M8 20.5h8M6 8h12' },
+  camp: { lab: 'mapCamp', d: 'M2.5 20 12 4l9.5 16zM12 4v0M9 20l3-6.5 3 6.5' },
+  ride: { lab: 'mapRides', d: 'M12 11m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0M12 4v14M5 11h14M7 16l5-5 5 5M8 21.5 12 11l4 10.5' },
+  back: { lab: 'mapBack', d: 'M7 2.5h10v4H7zM5 6.5h14v14H5zM9 12h6M9 16h6' },
+  foh: { lab: 'mapFoh', d: 'M6 3v18M12 3v18M18 3v18M3.5 8h5M9.5 15h5M15.5 6h5' },
+  gate: { lab: 'mapEntrance', d: 'M3 21V8l9-5 9 5v13M7 21v-9h10v9M12 12v9' },
+};
 
 export function createMap(rig, camera) {
   // --- tlačidlo vpravo hore
@@ -51,13 +64,12 @@ export function createMap(rig, camera) {
   dlg.setAttribute('aria-labelledby', 'fm-title');
   dlg.innerHTML = `
     <div class="fm-card">
-      <header class="fm-head">
-        <div><h2 id="fm-title" data-i18n="map"></h2><p data-i18n="mapHint"></p></div>
-        <button type="button" class="fm-x" data-i18n-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      </header>
+      <button type="button" class="fm-x" data-i18n-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="fm-body">
         <div class="fm-view">
           <svg class="fm-svg" xmlns="${SVGNS}" role="img" aria-labelledby="fm-title"></svg>
+          <div class="fm-north" aria-hidden="true"><svg viewBox="0 0 26 46"><path d="M7 11 13 4l6 7"/><path d="M6 42V17l14 25V17"/></svg></div>
+          <div class="fm-mark"><p class="fm-year">Valentko <span class="nx">x</span> Zvolenský · 2026</p><h2 id="fm-title" data-i18n="map"></h2><p class="fm-hint" data-i18n="mapHint"></p></div>
           <div class="fm-zoom">
             <button type="button" data-z="in" data-i18n-label="mapIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
             <button type="button" data-z="out" data-i18n-label="mapOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
@@ -74,7 +86,7 @@ export function createMap(rig, camera) {
   const svg = dlg.querySelector('.fm-svg');
   const view = dlg.querySelector('.fm-view');
   const leg = dlg.querySelector('.fm-leg');
-  let layout = null, built = false, stops = [], pins = [], here = null;
+  let layout = null, built = false, stops = [], pins = [], here = null, ribbons = [], icons = [];
 
   // --- zastávky: hlavný stage + práce podľa poradia v content.js (čísla ako na mapách festivalov)
   function planStops() {
@@ -92,7 +104,10 @@ export function createMap(rig, camera) {
     return list;
   }
 
-  // --- kreslenie pôdorysu (raz, z layoutu)
+  // --- kreslenie mapy (raz, z layoutu) – ilustrovaná mapa areálu ako na plagátoch veľkých festivalov, v našich farbách:
+  // areál je vyvýšený „ostrov“ s hranou a tieňom na tmavom papieri s vrstevnicami, stage sú malé 3D kocky so svietiacou LED,
+  // oblasti majú veľké stuhy (Main stage, Martin, Adam, spoločné, vstup), služby okrúhle ikonky (jedlo, bar, kemp…).
+  // Stuhy, ikonky a špendlíky majú na obrazovke stálu veľkosť (apply()).
   function build() {
     built = true;
     const L = layout, M = L.meta, fy = M.main_stage_front_y ?? CONFIG.mainStageFrontY;
@@ -107,93 +122,251 @@ export function createMap(rig, camera) {
     const dot = (x, y, r) => `M${f(X(x) - r)} ${Y(y)}a${r} ${r} 0 1 0 ${f(2 * r)} 0a${r} ${r} 0 1 0 ${f(-2 * r)} 0`;
     const ell = (x, y, rx, ry) => `M${f(X(x) - rx)} ${Y(y)}a${rx} ${ry} 0 1 0 ${f(2 * rx)} 0a${rx} ${ry} 0 1 0 ${f(-2 * rx)} 0`;
     const join = (arr, fn) => (arr ?? []).map(fn).join('');
+    const sh = (x, y, w, d, a = 0) => rect(x + 1.2, y - 1.8, w, d, a); // tieň objektu (dole vpravo)
+
+    // ostrov areálu: superelipsa s organickým okrajom + jazyk ku vstupu (body v mapových súradniciach)
+    const land = (() => {
+      const cy = 205, hw = 372, hh = 252, N = 140, pts = [];
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        let x = hw * Math.sign(c) * Math.abs(c) ** 0.34, y = cy + hh * Math.sign(s) * Math.abs(s) ** 0.34;
+        const wob = 1 + 0.03 * Math.sin(a * 4 + 1.3) + 0.02 * Math.sin(a * 9 + 0.4) + 0.01 * Math.sin(a * 19 + 2.1);
+        x *= wob; y = cy + (y - cy) * wob;
+        // dole sa areál zužuje ku vstupu (lievik), hore pri stageoch ostáva široký
+        const k = Math.min(1, Math.max(0, (175 - y) / 215));
+        x *= 1 - 0.3 * k * k * (3 - 2 * k);
+        if (y < 0) y -= 30 * Math.exp(-((x / 52) ** 2)); // jazyk ku vstupu
+        pts.push([X(x), Y(y)]);
+      }
+      // uzavretá Catmull-Rom -> kubické Béziery
+      let d = `M${pts[0][0]} ${pts[0][1]}`;
+      for (let i = 0; i < N; i++) {
+        const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+        d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${p2[0]} ${p2[1]}`;
+      }
+      return d + 'Z';
+    })();
+    // vrstevnice na papieri
+    let contours = '';
+    for (let k = 0; k < 11; k++) {
+      const base = -640 + k * 82, ph = k * 1.7;
+      let d = '';
+      for (let x = -900; x <= 900; x += 18) d += `${d ? 'L' : 'M'}${x} ${f(base + 16 * Math.sin(x / 130 + ph) + 9 * Math.sin(x / 47 + ph * 2.3))}`;
+      contours += d;
+    }
 
     // ušliapaná zem: aréna pred hlavným stageom, ulička od vstupu, plochy pred stageami
     let ground = `M${P(-196, fy)}A196 172 0 0 0 ${P(196, fy)}Z` + ell(0, fy - 90, 170, 80);
     for (const s of M.side_stages ?? []) ground += ell(s.p[0] + Math.sin(s.rot) * 31, s.p[1] - Math.cos(s.rot) * 31, 36, 30);
     for (const [sx, sy] of M.small_stages ?? []) ground += ell(sx, sy - 14, 22, 17);
     let lane = '';
-    for (let y = M.lane.y1; y >= M.lane.y0 - 10; y -= 5) lane += `${lane ? 'L' : 'M'}${P(M.lane.wave * Math.sin(y / 40), y)}`;
+    for (let y = M.lane.y1; y >= M.lane.y0 - 40; y -= 5) lane += `${lane ? 'L' : 'M'}${P(M.lane.wave * Math.sin(y / 40), y)}`;
     const paths = join(L.paths, (p) => 'M' + p.pts.map((q) => P(q[0], q[1])).join('L'));
-    // dav (riedke bodky v zónach ľudí)
     let crowd = '';
     for (const z of L.people_zones ?? []) crowd += ell(z.p[0], z.p[1], z.rx, z.ry);
-    // stromy, stany, stánky, bary…
-    const trees = join(L.trees, (tr) => dot(tr.p[0], tr.p[1], Math.max(2.2, tr.r * 0.55)));
+    // zeleň a drobné stavby
+    const trees = join(L.trees, (tr) => dot(tr.p[0], tr.p[1], Math.max(2.4, tr.r * 0.6)));
+    const treesSh = join(L.trees, (tr) => dot(tr.p[0] + 1.6, tr.p[1] - 2.2, Math.max(2.4, tr.r * 0.6)));
     const tents = join(L.tents?.filter((x) => !x.lit), (x) => rect(x.p[0], x.p[1], x.w, x.d, x.a));
     const tentsLit = join(L.tents?.filter((x) => x.lit), (x) => rect(x.p[0], x.p[1], x.w, x.d, x.a));
-    const food = join(L.food_trucks, (x) => rect(x.p[0], x.p[1], 7, 3, x.a)) + join(L.pagodas, (x) => rect(x.p[0], x.p[1], x.s, x.s, x.a))
-      + join(L.bars, (x) => rect(x.p[0], x.p[1], x.w, x.d, x.a)) + join(L.umbrellas, (x) => dot(x.p[0], x.p[1], 2.2));
+    const trucks = join(L.food_trucks, (x) => rect(x.p[0], x.p[1], 7, 3, x.a));
+    const pagodas = join(L.pagodas, (x) => rect(x.p[0], x.p[1], x.s, x.s, x.a));
+    const bars = join(L.bars, (x) => rect(x.p[0], x.p[1], x.w, x.d, x.a));
+    const umbrellas = join(L.umbrellas, (x) => dot(x.p[0], x.p[1], 2.2));
+    const objSh = join(L.food_trucks, (x) => sh(x.p[0], x.p[1], 7, 3, x.a)) + join(L.pagodas, (x) => sh(x.p[0], x.p[1], x.s, x.s, x.a))
+      + join(L.bars, (x) => sh(x.p[0], x.p[1], x.w, x.d, x.a)) + join(L.marquees, (x) => sh(x.p[0], x.p[1], x.w, x.d, x.a))
+      + join(L.containers, (x) => sh(x.p[0], x.p[1], x.w, x.d, x.a)) + join(L.trucks, (x) => sh(x.p[0], x.p[1], 16, 3.2, x.a));
     const festoons = join(L.festoons, (x) => `M${P(x.a[0], x.a[1])}L${P(x.b[0], x.b[1])}`);
     const marquees = join(L.marquees, (x) => rect(x.p[0], x.p[1], x.w, x.d, x.a));
-    const rides = join(L.carousels, (x) => dot(x.p[0], x.p[1], x.r)) + join(L.circus_tents, (x) => dot(x.p[0], x.p[1], x.r))
-      + join(L.ferris_wheels, (x) => rect(x.p[0], x.p[1], x.diam, 5, x.a));
     const back = join(L.containers, (x) => rect(x.p[0], x.p[1], x.w, x.d, x.a)) + join(L.trucks, (x) => rect(x.p[0], x.p[1], 16, 3.2, x.a));
     const towers = join(L.light_towers, (x) => dot(x.p[0], x.p[1], 1.8)) + join(L.delay_towers, (x) => dot(x.p[0], x.p[1], 1.8));
     const art = join(L.art, (x) => dot(x.p[0], x.p[1], 2.4));
-    const small = join(M.small_stages, ([sx, sy]) => rect(sx, sy, 16, 9, 0));
 
-    // hlavný stage: deck 173 × 38 m, LED línia, mólo a B-stage
+    // --- 3D stage: tieň, predná stena (k divákovi = nadol), vrch, LED stojaca na zadnej hrane (side 1 = sever, -1 = juh)
+    const stage3 = (x, y, w, d, h, side, col, sw, sh2, cls = '') => {
+      const x0 = f(X(x) - w / 2), yt = f(Y(y) - d / 2), yb = f(Y(y) + d / 2);
+      const scrY = side > 0 ? f(yt - sh2) : f(yb - sh2);
+      const scr = col ? `<path class="fm3-scr" style="--c:${col}" d="M${f(X(x) - sw / 2)} ${scrY}h${f(sw)}v${f(sh2)}h${f(-sw)}Z"/>` : '';
+      return `<g class="fm3 ${cls}">
+        <path class="fm3-sh" d="M${f(+x0 + 2)} ${f(+yt + 3)}h${f(w)}v${f(d + h)}h${f(-w)}Z"/>
+        ${side > 0 ? scr : ''}
+        <path class="fm3-front" d="M${x0} ${yb}h${f(w)}v${f(h)}h${f(-w)}Z"/>
+        <path class="fm3-top" d="M${x0} ${yt}h${f(w)}v${f(d)}h${f(-w)}Z"/>
+        ${side < 0 ? scr : ''}</g>`;
+    };
+    // hlavný stage: deck, LED stena v orange, dva svietiace hroty, mólo a B-stage, svetielka na hrane
     const K = CONFIG.mainStageScale, RW = CONFIG.runway;
-    const deck = rect(0, fy + 19, 108 * K, 24 * K);
-    const led = `M${P(-62, fy + 22)}L${P(62, fy + 22)}`;
-    const runway = rect(0, (fy + RW.bstageY) / 2, RW.halfWidth * 2, fy - RW.bstageY) + dot(0, RW.bstageY, RW.bstageR);
-    // stage prác (deck + LED na zadnej hrane) a budova MMB
-    let stages = '', leds = '';
+    const dw = 108 * K, dd = 24 * K, dyc = fy + 19;
+    const ledY = Y(dyc) - dd / 2;
+    let mainLights = '';
+    for (let x = -dw / 2 + 4; x <= dw / 2 - 4; x += 5.2) mainLights += dot(x, fy - 0.5, 0.9);
+    const spike = (x, s) => `<path class="fm3-spk" d="M${f(x - 11 * s)} ${f(ledY + 2)}L${f(x)} ${f(ledY - 48)}L${f(x + 11 * s)} ${f(ledY + 2)}Z"/><path class="fm3-spk2" d="M${f(x)} ${f(ledY - 48)}L${f(x + 11 * s)} ${f(ledY + 2)}L${f(x)} ${f(ledY + 2)}Z"/>`;
+    const segs = [-62, -38, -14, 14, 38, 62];
+    const mainStage = `<g class="fm3 fm3-main">
+      <ellipse class="fm3-glow" cx="0" cy="${f(ledY - 4)}" rx="120" ry="42"/>
+      <path class="fm3-sh" d="M${f(-dw / 2 + 3)} ${f(Y(dyc) - dd / 2 + 4)}h${f(dw)}v${f(dd + 8)}h${f(-dw)}Z"/>
+      <path class="fm3-truss" d="M${f(-70)} ${f(ledY - 31)}H70M-66 ${f(ledY - 31)}V${f(ledY)}M66 ${f(ledY - 31)}V${f(ledY)}"/>
+      <path class="fm3-scr main" d="M-62 ${f(ledY - 26)}h124v26h-124Z"/>
+      <path class="fm3-seg" d="${segs.slice(1, -1).map((x) => `M${x} ${f(ledY - 26)}V${f(ledY)}`).join('')}"/>
+      ${spike(-90, -1)}${spike(90, 1)}
+      <path class="fm3-front" d="M${f(-dw / 2)} ${f(Y(dyc) + dd / 2)}h${f(dw)}v7h${f(-dw)}Z"/>
+      <path class="fm3-top" d="M${f(-dw / 2)} ${f(Y(dyc) - dd / 2)}h${f(dw)}v${f(dd)}h${f(-dw)}Z"/>
+      <path class="fm3-front" d="M${f(-RW.halfWidth)} ${Y(RW.bstageY)}h${f(RW.halfWidth * 2)}v5h${f(-RW.halfWidth * 2)}Z"/>
+      <path class="fm3-top" d="${rect(0, (fy + RW.bstageY) / 2, RW.halfWidth * 2, fy - RW.bstageY)}"/>
+      <ellipse class="fm3-front" cx="0" cy="${f(+Y(RW.bstageY) + 4)}" rx="${RW.bstageR + 2}" ry="${RW.bstageR + 1}"/>
+      <ellipse class="fm3-top" cx="0" cy="${Y(RW.bstageY)}" rx="${RW.bstageR + 2}" ry="${RW.bstageR + 1}"/>
+      <path class="fm3-lights" d="${mainLights}"/>
+    </g>`;
+    // stage prác: farba LED podľa autora
+    const GC = { mato: '#ff8a3c', adam: '#6eaaff', joint: '#ff5a96' };
+    let sideStages = '';
     for (const s of M.side_stages ?? []) {
-      const back = s.rot > 1.5 ? -1 : 1;
-      stages += rect(s.p[0], s.p[1] + back * 4, 40, 16);
-      leds += `M${P(s.p[0] - 17, s.p[1] + back * 7.3)}L${P(s.p[0] + 17, s.p[1] + back * 7.3)}`;
+      const side = s.rot > 1.5 ? -1 : 1, g = CONTENT.works[s.work]?.owner ?? 'joint';
+      sideStages += stage3(s.p[0], s.p[1] + side * 4, 40, 16, 5, side, GC[g], 34, 13);
     }
+    const smallStages = join(M.small_stages, ([sx, sy]) => stage3(sx, sy, 16, 9, 3, 1, '#f2efe8', 12, 6, 'small'));
+    // MMB: budova so sedlovou strechou, veža, premietaná fasáda (predná stena)
     const [mx, my] = CONFIG.mmb.p;
-    const mmb = rect(mx, my + 22, 30, 26) + rect(mx, my + 37, 9, 9);
-    const mmbFace = `M${P(mx - 15, my + 9)}L${P(mx + 15, my + 9)}`;
-    // nádvorie UNITY: obvod paláca, fontána v strede (predná stena k hlavnému stageu je otvorená)
+    const bx = X(mx), by = Y(my + 22);
+    const mmb = `<g class="fm3 fm3-mmb">
+      <path class="fm3-sh" d="M${f(bx - 13)} ${f(by - 10)}h30v38h-30Z"/>
+      <path class="fm3-proj" d="M${f(bx - 15)} ${f(by + 13)}h30v12h-30Z"/>
+      <path class="fm3-roof1" d="M${f(bx - 15)} ${f(by - 13)}h30v13h-30Z"/>
+      <path class="fm3-roof2" d="M${f(bx - 15)} ${by}h30v13h-30Z"/>
+      <path class="fm3-front" d="M${f(bx - 4.5)} ${f(Y(my + 37) + 4.5)}h9v10h-9Z"/>
+      <path class="fm3-top" d="M${f(bx - 4.5)} ${f(Y(my + 37) - 4.5)}h9v9h-9Z"/>
+      <path class="fm3-spire" d="M${f(bx - 4.5)} ${f(Y(my + 37) - 4.5)}L${bx} ${f(Y(my + 37) - 18)}L${f(bx + 4.5)} ${f(Y(my + 37) - 4.5)}Z"/>
+    </g>`;
+    // nádvorie UNITY: múry paláca (predná strana otvorená k hlavnému stageu), fontána v strede
     const [ux, uy] = CONFIG.unity.p;
-    const unity = `M${P(ux - 11, uy + 8)}L${P(ux - 11, uy - 8.4)}L${P(ux + 10, uy - 8.4)}L${P(ux + 10, uy + 8)}` + dot(ux, uy, 2.7);
+    const unity = `<g class="fm3 fm3-unity">
+      <path class="fm3-wall" d="M${P(ux - 11, uy + 8)}L${P(ux - 11, uy - 8.4)}L${P(ux + 10, uy - 8.4)}L${P(ux + 10, uy + 8)}"/>
+      <circle class="fm3-fount" cx="${X(ux)}" cy="${Y(uy)}" r="3.4"/><circle class="fm3-fount2" cx="${X(ux)}" cy="${Y(uy)}" r="1.4"/></g>`;
+    // atrakcie: ruské koleso nastojato, kolotoče a cirkus zhora (pruhované kruhy)
+    const wheel = join(L.ferris_wheels, (w) => {
+      const r = w.diam / 2 * 0.62, cx = X(w.p[0]), cy = f(+Y(w.p[1]) - r - 3);
+      let sp = '', gd = '';
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; sp += `M${cx} ${cy}L${f(cx + Math.cos(a) * r)} ${f(+cy + Math.sin(a) * r)}`; gd += dot((cx + Math.cos(a) * r), -(+cy + Math.sin(a) * r), 1.5); }
+      return `<g class="fm3 fm3-wheel"><path class="fm3-legs" d="M${f(cx - r * 0.55)} ${f(+cy + r + 3)}L${cx} ${cy}L${f(cx + r * 0.55)} ${f(+cy + r + 3)}"/><circle class="fm3-rim" cx="${cx}" cy="${cy}" r="${f(r)}"/><path class="fm3-spokes" d="${sp}"/><path class="fm3-gond" d="${gd}"/></g>`;
+    });
+    const striped = (x, y, r, cls) => {
+      let d1 = '', d2 = '';
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * Math.PI * 2, a1 = ((i + 1) / 12) * Math.PI * 2;
+        const seg = `M${X(x)} ${Y(y)}L${f(X(x) + Math.cos(a0) * r)} ${f(+Y(y) + Math.sin(a0) * r)}A${r} ${r} 0 0 1 ${f(X(x) + Math.cos(a1) * r)} ${f(+Y(y) + Math.sin(a1) * r)}Z`;
+        if (i % 2) d1 += seg; else d2 += seg;
+      }
+      return `<g class="fm3 ${cls}"><circle class="fm3-sh" cx="${f(X(x) + 1.6)}" cy="${f(+Y(y) + 2.4)}" r="${r}"/><path class="s1" d="${d1}"/><path class="s2" d="${d2}"/><circle class="fm3-pole" cx="${X(x)}" cy="${Y(y)}" r="1.2"/></g>`;
+    };
+    const rides = join(L.carousels, (c) => striped(c.p[0], c.p[1], c.r, 'fm3-car')) + join(L.circus_tents, (c) => striped(c.p[0], c.p[1], c.r, 'fm3-circ'));
 
-    const lab = (x, y, key, cls = '') => `<text class="fm-area ${cls}" x="${X(x)}" y="${Y(y)}" data-k="${key}">${esc(t(key))}</text>`;
+    // --- ikonky služieb (zhluky z layoutu)
+    const cluster = (items, cell, min, max) => {
+      const m = new Map();
+      for (const it of items) {
+        const k = `${Math.floor(it.p[0] / cell)},${Math.floor(it.p[1] / cell)}`, b = m.get(k) ?? { x: 0, y: 0, n: 0 };
+        b.x += it.p[0]; b.y += it.p[1]; b.n++; m.set(k, b);
+      }
+      return [...m.values()].filter((b) => b.n >= min).sort((a, b) => b.n - a.n).slice(0, max).map((b) => [b.x / b.n, b.y / b.n]);
+    };
+    const merge = (pts, d) => { const out = []; for (const p of pts) if (!out.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < d)) out.push(p); return out; };
+    const backs = [...(L.containers ?? []), ...(L.trucks ?? [])];
+    const side2 = (s) => backs.filter((b) => Math.sign(b.p[0]) === s);
+    const mean = (a) => [a.reduce((v, b) => v + b.p[0], 0) / a.length, a.reduce((v, b) => v + b.p[1], 0) / a.length];
+    const inLand = ([x, y]) => Math.abs(x) < 335 && y > -20 && y < 440;
+    const iconPts = [
+      ...cluster([...(L.food_trucks ?? []), ...(L.pagodas ?? [])], 80, 5, 6).map((p) => ['food', p]),
+      ...merge((L.bars ?? []).map((b) => b.p), 45).map((p) => ['bar', p]),
+      ...cluster(L.tents ?? [], 120, 60, 6).filter(inLand).slice(0, 4).map((p) => ['camp', p]),
+      ...[...(L.carousels ?? []), ...(L.circus_tents ?? [])].map((x) => ['ride', [x.p[0] + x.r + 9, x.p[1]]]),
+      ...(L.ferris_wheels ?? []).map((w) => ['ride', [w.p[0] + w.diam * 0.4, w.p[1] - 4]]),
+      ...[-1, 1].filter((s) => side2(s).length).map((s) => ['back', mean(side2(s)).map((v, i) => (i ? v + 16 : v))]),
+      ...(M.foh ? [['foh', [M.foh[0] + 12, M.foh[1]]]] : []),
+      ['gate', [0, -34]],
+    ].filter(([, p]) => inLand(p) || p[1] < 0);
+
     svg.innerHTML = `
       <defs>
-        <pattern id="fm-dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#f2efe8" opacity=".22"/><circle cx="4.5" cy="4.5" r=".9" fill="#f2efe8" opacity=".14"/></pattern>
-        <radialGradient id="fm-glow"><stop offset="0" stop-color="#ff8a3c" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient>
-        <radialGradient id="fm-vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#05060a" stop-opacity="0"/><stop offset="1" stop-color="#05060a" stop-opacity=".9"/></radialGradient>
+        <pattern id="fm-dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#f2efe8" opacity=".2"/><circle cx="4.5" cy="4.5" r=".9" fill="#ffd0a0" opacity=".12"/></pattern>
+        <pattern id="fm-grass" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M1 8l1-3M5 4l.8-2.6M7.5 8.5l.6-2" stroke="#2f4a37" stroke-width=".7" stroke-linecap="round" fill="none"/></pattern>
+        <radialGradient id="fm-glow"><stop offset="0" stop-color="#ff8a3c" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient>
+        <radialGradient id="fm-vig" cx=".5" cy=".5" r=".78"><stop offset=".62" stop-color="#0a0b10" stop-opacity="0"/><stop offset="1" stop-color="#0a0b10" stop-opacity=".85"/></radialGradient>
+        <linearGradient id="fm-led" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb070"/><stop offset=".5" stop-color="#ff8a3c"/><stop offset="1" stop-color="#c2461c"/></linearGradient>
+        <linearGradient id="fm-proj" x1="0" x2="1"><stop offset="0" stop-color="#ff5a96"/><stop offset=".45" stop-color="#ffc850"/><stop offset="1" stop-color="#6eaaff"/></linearGradient>
+        <filter id="fm-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+        <filter id="fm-shine" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <clipPath id="fm-clip"><path d="${land}"/></clipPath>
       </defs>
-      <rect class="fm-bg" x="-600" y="-700" width="1200" height="1000"/>
-      <g class="fm-world">
-        <path class="fm-trees" d="${trees}"/>
+      <rect class="fm-bg" x="-1000" y="-900" width="2000" height="1300"/>
+      <path class="fm-contour" d="${contours}"/>
+      <g class="fm-island">
+        <path class="fm-land-shadow" d="${land}" transform="translate(6 22)" filter="url(#fm-blur)"/>
+        <path class="fm-land-side" d="${land}" transform="translate(0 11)"/>
+        <path class="fm-land-side2" d="${land}" transform="translate(0 5.5)"/>
+        <path class="fm-land" d="${land}"/>
+        <path class="fm-land-grass" d="${land}"/>
+      </g>
+      <g class="fm-world" clip-path="url(#fm-clip)">
         <path class="fm-ground" d="${ground}"/>
         <path class="fm-lane" d="${lane}" stroke-width="${M.lane.width + 6}"/>
+        <path class="fm-lane-mid" d="${lane}"/>
         <path class="fm-path" d="${paths}"/>
+        <path class="fm-path-mid" d="${paths}"/>
         <path class="fm-crowd" d="${crowd}"/>
-        <ellipse cx="0" cy="${Y(fy + 10)}" rx="150" ry="110" fill="url(#fm-glow)"/>
+        <ellipse cx="0" cy="${Y(fy + 10)}" rx="160" ry="120" fill="url(#fm-glow)"/>
+        <path class="fm-tree-sh" d="${treesSh}"/>
+        <path class="fm-tree" d="${trees}"/>
+        <path class="fm-obj-sh" d="${objSh}"/>
         <path class="fm-tent" d="${tents}"/>
         <path class="fm-tent lit" d="${tentsLit}"/>
-        <path class="fm-food" d="${food}"/>
+        <path class="fm-pagoda" d="${pagodas}"/>
+        <path class="fm-truck" d="${trucks}"/>
+        <path class="fm-bar" d="${bars}"/>
+        <path class="fm-umb" d="${umbrellas}"/>
         <path class="fm-festoon" d="${festoons}"/>
         <path class="fm-marquee" d="${marquees}"/>
-        <path class="fm-ride" d="${rides}"/>
         <path class="fm-back" d="${back}"/>
         <path class="fm-tower" d="${towers}"/>
         <path class="fm-art" d="${art}"/>
-        <path class="fm-small" d="${small}"/>
-        <path class="fm-deck" d="${deck}${runway}"/>
-        <path class="fm-led main" d="${led}"/>
-        <path class="fm-stage" d="${stages}"/>
-        <path class="fm-led" d="${leds}"/>
-        <path class="fm-mmb" d="${mmb}"/>
-        <path class="fm-led" d="${mmbFace}"/>
-        <path class="fm-unity" d="${unity}"/>
-        ${lab(0, fy + 50, 'home', 'big')}
-        ${lab(-226, 420, 'toMato')}
-        ${lab(158, 420, 'toAdam')}
-        ${lab(0, 166, 'toJoint')}
-        ${lab(0, -32, 'mapEntrance')}
       </g>
-      <rect x="-600" y="-700" width="1200" height="1000" fill="url(#fm-vig)" pointer-events="none"/>
+      <path class="fm-land-rim" d="${land}"/>
+      <g class="fm-objs">${rides}${smallStages}${sideStages}${unity}${mmb}${wheel}${mainStage}</g>
+      <rect x="-1000" y="-900" width="2000" height="1300" fill="url(#fm-vig)" pointer-events="none"/>
       <g class="fm-here" style="display:none"><g><path d="M0 0 L-20 -44 A48 48 0 0 1 20 -44Z" class="fm-cone"/><circle r="7" class="fm-me"/><circle r="12" class="fm-me-ring"/></g></g>
+      <g class="fm-icons"></g>
+      <g class="fm-ribs"></g>
       <g class="fm-pins"></g>`;
     here = svg.querySelector('.fm-here');
+
+    // ikonky
+    const ig = svg.querySelector('.fm-icons');
+    icons = iconPts.map(([k, p]) => {
+      const g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('class', `fm-ic k-${k}`);
+      g.innerHTML = `<title>${esc(t(FAC[k].lab))}</title><circle r="9.5"/><path transform="translate(-6.6 -6.6) scale(.55)" d="${FAC[k].d}"/>`;
+      ig.appendChild(g);
+      return { g, k, x: X(p[0]), y: Y(p[1]) };
+    });
+    // stuhy oblastí (tvar sa dopočíta podľa dĺžky textu v shapeRibbons)
+    const byG = (g) => stops.filter((s) => s.g === g);
+    const rib = (key, cls, p, h, rot) => ({ key, cls, x: X(p[0]), y: Y(p[1]), h, rot });
+    const ribList = [rib('home', 'main', [0, fy + 66], 26, -2)];
+    for (const [g, key, rot] of [['mato', 'toMato', 3], ['adam', 'toAdam', -3], ['joint', 'toJoint', 2]]) {
+      const l = byG(g);
+      if (!l.length) continue;
+      const cx = l.reduce((a, s) => a + s.p[0], 0) / l.length;
+      const yy = g === 'joint' ? Math.min(...l.map((s) => s.p[1])) - 34 : Math.max(...l.map((s) => s.p[1])) + 42;
+      ribList.push(rib(key, `g-${g}`, [cx, yy], 18, rot));
+    }
+    ribList.push(rib('mapEntrance', 'gate', [0, -12], 16, -2));
+    const rg = svg.querySelector('.fm-ribs');
+    ribbons = ribList.map((r) => {
+      const g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('class', `fm-rib ${r.cls}`);
+      g.innerHTML = '<path class="fm-rib-back"/><path class="fm-rib-front"/><text class="fm-rib-t"></text>';
+      rg.appendChild(g);
+      return { ...r, g };
+    });
 
     const pg = svg.querySelector('.fm-pins');
     pins = stops.map((s) => {
@@ -207,6 +380,21 @@ export function createMap(rig, camera) {
     });
     relabel();
   }
+  // stuha: predný pás s textom, za ním tmavší pás s vystrihnutými koncami (ako na plagátových mapách)
+  function shapeRibbons() {
+    for (const r of ribbons) {
+      const tx = r.g.querySelector('text');
+      tx.textContent = t(r.key);
+      tx.setAttribute('font-size', f(r.h * 0.6));
+      const len = tx.getComputedTextLength();
+      if (!len) continue;
+      const w = len + r.h * 1.1, h = r.h, hw = w / 2, hh = h / 2, tail = h * 0.75, n = h * 0.34, o = h * 0.3;
+      r.g.querySelector('.fm-rib-front').setAttribute('d', `M${f(-hw)} ${f(-hh)}H${f(hw)}V${f(hh)}H${f(-hw)}Z`);
+      r.g.querySelector('.fm-rib-back').setAttribute('d',
+        `M${f(-hw - tail)} ${f(-hh + o)}H${f(-hw + 4)}V${f(hh + o)}H${f(-hw - tail)}L${f(-hw - tail + n)} ${f(o)}Z` +
+        `M${f(hw + tail)} ${f(-hh + o)}H${f(hw - 4)}V${f(hh + o)}H${f(hw + tail)}L${f(hw + tail - n)} ${f(o)}Z`);
+    }
+  }
 
   // --- legenda (HTML), prekreslí sa pri zmene jazyka
   const title = (id) => (id === 'home' ? t('home') : id === 'about' ? t('about') : t(CONTENT.works[id]?.title));
@@ -218,15 +406,15 @@ export function createMap(rig, camera) {
       const list = stops.filter((s) => s.g === g);
       if (list.length) h += `<section><h3 class="g-${g}">${esc(t(lab))}</h3><ul>${list.map(item).join('')}</ul></section>`;
     }
-    h += `<section class="fm-fac"><h3>${esc(t('mapFest'))}</h3><ul>
-      <li><i class="sw food"></i>${esc(t('mapFood'))}</li><li><i class="sw camp"></i>${esc(t('mapCamp'))}</li>
-      <li><i class="sw ride"></i>${esc(t('mapRides'))}</li><li><i class="sw back"></i>${esc(t('mapBack'))}</li></ul></section>`;
+    const ic = (k) => `<li><svg class="fm-ic k-${k}" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9.5"/><path transform="translate(-6.6 -6.6) scale(.55)" d="${FAC[k].d}"/></svg>${esc(t(FAC[k].lab))}</li>`;
+    h += `<section class="fm-fac"><h3>${esc(t('mapFest'))}</h3><ul>${Object.keys(FAC).map(ic).join('')}</ul></section>`;
     leg.innerHTML = h;
     markCurrent();
   }
   function relabel() {
     for (const p of pins) p.g.querySelector('.fm-pin-t').textContent = title(p.s.id);
-    for (const el of svg.querySelectorAll('.fm-area')) el.textContent = t(el.dataset.k);
+    for (const ic of icons) ic.g.querySelector('title').textContent = t(FAC[ic.k].lab);
+    if (dlg.open) shapeRibbons();
   }
   function markCurrent() {
     const at = rig.state.mode === 'stop' || rig.state.mode === 'travel' ? rig.state.at : null;
@@ -257,8 +445,14 @@ export function createMap(rig, camera) {
     svg.setAttribute('viewBox', `${f(vs.cx - w / 2)} ${f(vs.cy - h / 2)} ${f(w)} ${f(h)}`);
     const k = w / box.w; // jednotky mapy na pixel
     const sp = Math.min(1.15, 0.72 + vs.z * 0.12) * k;
-    for (const p of pins) p.g.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${f(sp * 1000) / 1000})`);
+    const sc = f(sp * 1000) / 1000;
+    for (const p of pins) p.g.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${sc})`);
+    for (const p of icons) p.g.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${sc})`);
+    for (const r of ribbons) r.g.setAttribute('transform', `translate(${r.x} ${r.y}) scale(${sc}) rotate(${r.rot})`);
     svg.classList.toggle('zoomed', vs.z > 2.6);
+    // úzky displej: stuhy skupín by sa bili so špendlíkmi – ukážu sa až po priblížení
+    svg.classList.toggle('rib-few', box.w < 560 && vs.z < 2);
+    view.classList.toggle('zin', vs.z > 1.2); // pri priblížení nadpis mapy ustúpi
     if (here) here.firstElementChild.setAttribute('transform', `scale(${f(k * 1000) / 1000})`);
   }
   function zoomAt(px, py, factor) {
@@ -344,6 +538,7 @@ export function createMap(rig, camera) {
     clearTimeout(closing);
     dlg.showModal();
     measure(); vs.z = 1; vs.cx = base.cx; vs.cy = base.cy; apply();
+    shapeRibbons();
     placeHere();
     btn.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => dlg.classList.add('on'));

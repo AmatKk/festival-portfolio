@@ -669,3 +669,107 @@ body[data-gal="1"] :is(.nav, .arrow, .project, .lang, .up-btn, .corner-logo, .ma
   .gal-hint { font-size: 11px; white-space: normal; width: max-content; max-width: calc(100vw - 40px); text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .gal :is(.gal-head, .gal-x) { transition: none; } }
+
+/* =========================================================================================
+   MAPA v2 – ilustrovaná mapa areálu (podľa plagátových máp festivalov) v nočných farbách webu:
+   ostrov areálu s hranou a tieňom na tmavom papieri s vrstevnicami, 3D stage so svietiacimi LED, stuhy, okrúhle ikonky
+   ========================================================================================= */
+.fm-card { background: #0a0b10; }
+.fm-x { position: absolute; top: 14px; right: 14px; z-index: 3; width: 42px; height: 42px; border-radius: 12px; color: var(--acc); border-color: var(--acc); background: rgba(10, 11, 16, .75);
+  box-shadow: 0 0 18px rgba(255, 138, 60, .2); }
+@media (hover: hover) and (pointer: fine) { .fm-x:hover { background: rgba(255, 138, 60, .16); } }
+.fm-view { background: #0a0b10; }
+.fm-bg { fill: #0a0b10; }
+.fm-contour { fill: none; stroke: #f2efe8; stroke-opacity: .07; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.fm-land-shadow { fill: #000; opacity: .75; }
+.fm-land-side { fill: #070a08; }
+.fm-land-side2 { fill: #0f1712; }
+.fm-land { fill: #17221b; }
+.fm-land-grass { fill: url(#fm-grass); opacity: .55; }
+.fm-land-rim { fill: none; stroke: #f2efe8; stroke-opacity: .18; stroke-width: 1.4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.fm-ground { fill: #232e26; }
+.fm-lane { fill: none; stroke: #26322a; stroke-linecap: round; stroke-linejoin: round; }
+.fm-lane-mid { fill: none; stroke: #f2efe8; stroke-opacity: .14; stroke-width: 1.2; stroke-dasharray: 5 7; }
+.fm-path { fill: none; stroke: #34443a; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.fm-path-mid { fill: none; stroke: #f2efe8; stroke-opacity: .12; stroke-width: .9; stroke-dasharray: 3 5; }
+.fm-crowd { fill: url(#fm-dots); }
+.fm-tree-sh { fill: #07100a; opacity: .7; }
+.fm-tree { fill: #1e3b26; }
+.fm-obj-sh { fill: #050806; opacity: .6; }
+.fm-tent { fill: #2b3245; }
+.fm-tent.lit { fill: #8a6230; }
+.fm-pagoda { fill: #d8cfbd; opacity: .55; }
+.fm-truck { fill: #d0703a; }
+.fm-bar { fill: #ffc850; opacity: .85; }
+.fm-umb { fill: #ff8a3c; opacity: .75; }
+.fm-festoon { fill: none; stroke: #ffd08a; stroke-width: 1; stroke-dasharray: 1 3; opacity: .7; }
+.fm-marquee { fill: #4b5f8a; }
+.fm-back { fill: #3a3c46; }
+.fm-tower { fill: #f2efe8; opacity: .5; }
+.fm-art { fill: #ffc850; opacity: .7; }
+/* 3D objekty */
+.fm3-sh { fill: #000; opacity: .45; }
+.fm3-top { fill: #34313b; stroke: #f2efe8; stroke-opacity: .16; stroke-width: .6; }
+.fm3-front { fill: #1d1b22; }
+.fm3-scr { fill: var(--c); filter: url(#fm-shine); }
+.fm3-scr.main { fill: url(#fm-led); }
+.fm3-seg { fill: none; stroke: #4a1d08; stroke-width: 1; opacity: .5; }
+.fm3-truss { fill: none; stroke: #8b8794; stroke-width: 1.2; }
+.fm3-glow { fill: url(#fm-glow); }
+.fm3-spk { fill: #ff8a3c; }
+.fm3-spk2 { fill: #b8501f; }
+.fm3-lights { fill: #ffd9a0; }
+.fm3.small .fm3-top { fill: #2c2a31; }
+.fm3-proj { fill: url(#fm-proj); filter: url(#fm-shine); }
+.fm3-roof1 { fill: #6b5442; }
+.fm3-roof2 { fill: #4a3a2f; }
+.fm3-spire { fill: #8a6b52; }
+.fm3-wall { fill: none; stroke: #8a7c66; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.fm3-fount { fill: #6eaaff; opacity: .55; }
+.fm3-fount2 { fill: #f2efe8; }
+.fm3-rim { fill: none; stroke: #ff5a96; stroke-width: 1.8; }
+.fm3-spokes { fill: none; stroke: #ff5a96; stroke-width: .7; opacity: .7; }
+.fm3-legs { fill: none; stroke: #8b8794; stroke-width: 1.6; stroke-linecap: round; }
+.fm3-gond { fill: #ffd9a0; }
+.fm3-car .s1 { fill: #ff5a96; } .fm3-car .s2 { fill: #f2efe8; }
+.fm3-circ .s1 { fill: #ff8a3c; } .fm3-circ .s2 { fill: #2b2730; }
+.fm3-pole { fill: #ffc850; }
+/* stuhy */
+.fm-rib { pointer-events: none; }
+.fm-rib-front { fill: var(--rc); }
+.fm-rib-back { fill: var(--rc); filter: brightness(.55); }
+.fm-rib-t { fill: #140a04; font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; text-anchor: middle; dominant-baseline: central; }
+.fm-rib.main { --rc: #ff8a3c; }
+.fm-rib.g-mato { --rc: #ff8a3c; }
+.fm-rib.g-adam { --rc: #6eaaff; }
+.fm-rib.g-joint { --rc: #ff5a96; }
+.fm-rib.gate { --rc: #f2efe8; }
+.fm-ribs { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
+/* okrúhle ikonky služieb (na mape aj v legende) */
+.fm-ic circle { fill: #0f1015; stroke: var(--ic); stroke-width: 1.6; }
+.fm-ic path { fill: none; stroke: #f2efe8; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fm-icons .fm-ic { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+.fm-ic.k-food { --ic: #ff8a3c; } .fm-ic.k-bar { --ic: #ffc850; } .fm-ic.k-camp { --ic: #8ea0c8; } .fm-ic.k-ride { --ic: #ff5a96; }
+.fm-ic.k-back { --ic: #9e9ba6; } .fm-ic.k-foh { --ic: #6eaaff; } .fm-ic.k-gate { --ic: #f2efe8; }
+/* nadpis a sever priamo na mape */
+.fm-mark { position: absolute; left: 22px; bottom: 18px; pointer-events: none; text-shadow: 0 2px 16px rgba(0, 0, 0, .9); }
+.fm-mark h2 { margin: 0; font: 700 clamp(30px, 4.2vw, 60px)/.9 var(--head); text-transform: uppercase; letter-spacing: -.01em; color: var(--ink); }
+.fm-year { margin: 0 0 6px; font: 700 12px/1 var(--head); letter-spacing: .16em; text-transform: uppercase; color: var(--acc); }
+.fm-hint { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
+.fm-north { position: absolute; left: 22px; top: 18px; width: 26px; pointer-events: none; color: var(--ink); opacity: .8; }
+.fm-north svg { display: block; width: 26px; height: 46px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.fm-leg { padding-top: 66px; background: #0c0d12; }
+.fm-fac ul { grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.fm-fac li { gap: 8px; padding: 2px 4px; font-size: 12px; line-height: 1.2; }
+.fm-fac .fm-ic { width: 24px; height: 24px; flex: none; }
+@media (max-width: 820px) {
+  .fm-leg { padding-top: 14px; }
+  .fm-mark { left: 14px; bottom: 12px; }
+  .fm-mark h2 { font-size: 26px; }
+  .fm-hint { display: none; }
+  .fm-north { left: 14px; top: 14px; transform: scale(.8); transform-origin: top left; }
+}
+.fm-mark { transition: opacity .3s var(--ease-out), transform .3s var(--ease-out); }
+.fm-view.zin .fm-mark { opacity: 0; transform: translateY(8px); }
+.fm-rib { transition: opacity .25s; }
+.rib-few .fm-rib:not(.gate) { opacity: 0; pointer-events: none; }
