@@ -232,6 +232,54 @@ export function createRig(camera, dom) {
     camera.quaternion.copy(quatLooking(camera.position, lookV));
   }
 
+  // --- PORTÁL: prelet do krajnej LED (vstup do galérie, js/gallery.js) a späť von
+  // Kamera sa rozbehne priamo k LED, až kým LED nezakryje celú obrazovku; potom sa nad ňou otvorí galéria.
+  function coverPose(mesh) {
+    mesh.updateWorldMatrix(true, false);
+    const pa = mesh.geometry.attributes.position;
+    const pts = [];
+    for (let i = 0; i < pa.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pa, i).applyMatrix4(mesh.matrixWorld));
+    const center = pts.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    const n = new THREE.Vector3().subVectors(pts[1], pts[0]).cross(new THREE.Vector3().subVectors(pts[2], pts[0])).normalize();
+    if (n.dot(new THREE.Vector3().subVectors(camera.position, center)) < 0) n.negate();
+    const right = new THREE.Vector3().crossVectors(Y, n).normalize();
+    let w = 0, h = 0;
+    for (const p of pts) { const d = p.clone().sub(center); w = Math.max(w, Math.abs(d.dot(right)) * 2); h = Math.max(h, Math.abs(d.y) * 2); }
+    const fov = camera.fov * 0.9;
+    const vf = deg(fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+    const dist = Math.min(h / 2 / Math.tan(vf), w / 2 / Math.tan(hf)) * 0.8; // LED presahuje obraz -> vidno len ledky
+    const pos = center.clone().addScaledVector(n, dist);
+    return { pos, quat: quatLooking(pos, center), fov };
+  }
+  function portalIn(mesh, at = 0.65) {
+    if (st.mode !== 'stop' || st.at === 'top') return null;
+    const to = coverPose(mesh);
+    return new Promise((res) => {
+      st.portal = { p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, p1: to.pos, q1: to.quat, f1: to.fov,
+        s: 0, dur: reduced.matches ? 0.3 : 1.0, back: false, at, res };
+      st.mode = 'portal'; setHover(null); syncUI();
+    });
+  }
+  function portalOut(instant = false) {
+    if (st.mode !== 'portal' || !st.pose) return;
+    resetView();
+    st.portal = { p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, p1: st.pose.pos, q1: st.pose.quat, f1: st.pose.fov,
+      s: instant ? 1 : 0, dur: reduced.matches ? 0.3 : 1.1, back: true };
+    stepPortal(0);
+  }
+  function stepPortal(dt) {
+    const P = st.portal;
+    P.s = Math.min(1, P.s + dt / P.dur);
+    const s = P.s;
+    // dnu: rozbeh (zrýchľuje do LED), von: rýchly odskok a mäkké dosadnutie
+    const e = P.back ? 1 - Math.pow(1 - s, 3) : s * s * (1.6 - 0.6 * s);
+    camera.position.lerpVectors(P.p0, P.p1, e);
+    camera.quaternion.slerpQuaternions(P.q0, P.q1, Math.min(1, e * 1.25));
+    setFov(P.f0 + (P.f1 - P.f0) * e);
+    if (!P.back && P.res && s >= P.at) { P.res(); P.res = null; }
+    if (s >= 1 && P.back) { st.portal = null; st.mode = 'stop'; syncUI(); }
+  }
+
   // --- zastávky
   const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
   function arrive() {
@@ -245,7 +293,7 @@ export function createRig(camera, dom) {
     if (CONTENT.works[st.at]) emit('festival:focus', { id: st.at });
   }
   function go(id, { push = true, instant = false } = {}) {
-    if (st.mode === 'intro' || st.mode === 'fly' || st.mode === 'free') return;
+    if (st.mode === 'intro' || st.mode === 'fly' || st.mode === 'free' || st.mode === 'portal') return;
     if (id === st.at && st.mode === 'stop') { if (view.zoomT > 0) { view.zoomT = 0; view.oxT = view.oyT = 0; } return; }
     const pose = poseOf(id);
     if (!pose) return;
@@ -306,7 +354,9 @@ export function createRig(camera, dom) {
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(targets, false)[0]?.object ?? null;
     if (!hit) return null;
-    const id = hit.userData.work ?? hit.userData.stop;
+    // na práce sa ide len šípkami (a lištou) – klik na ich LED/stage v 3D nikam nevedie; klikateľný je len detail hlavnej LED
+    if (hit.userData.work) return null;
+    const id = hit.userData.stop;
     return id === st.at ? null : hit; // na LED, pri ktorej stojíme, sa neklikám
   }
   let tipText = () => '';
@@ -334,6 +384,15 @@ export function createRig(camera, dom) {
     // pri práci: keď je už celkom priblížené a scrolluje sa ďalej nahor, naplní sa „ponor“ a otvorí sa stránka projektu
     if (CONTENT.works[st.at] && px < 0 && view.zoomT >= 1 && view.zoom > 0.95) {
       dive.v = Math.min(1, dive.v + Math.min(120, -px) / DIVE);
+      clearTimeout(dive.t);
+      if (dive.v >= 1) { dive.v = 0; emit('festival:overscroll', { v: 0 }); emit('festival:dive', { id: st.at }); return; }
+      emit('festival:overscroll', { v: dive.v });
+      dive.t = setTimeout(() => { dive.v = 0; emit('festival:overscroll', { v: 0 }); }, 650);
+      return;
+    }
+    // pri práci: úplne oddialené a scrolluje sa ďalej nadol -> rovnaký „ponor“, otvorí sa stránka projektu (ako tlačidlo About)
+    if (CONTENT.works[st.at] && px > 0 && view.zoomT <= 0 && view.zoom < 0.03) {
+      dive.v = Math.min(1, dive.v + Math.min(120, px) / DIVE);
       clearTimeout(dive.t);
       if (dive.v >= 1) { dive.v = 0; emit('festival:overscroll', { v: 0 }); emit('festival:dive', { id: st.at }); return; }
       emit('festival:overscroll', { v: dive.v });
@@ -458,6 +517,7 @@ export function createRig(camera, dom) {
     goTop() { go('top'); },
     // z mapy festivalu aj z úvodu (úvod = rovnaký záber ako Drone view, takže sa letí rovno odtiaľ)
     jump(id) { if (st.mode === 'intro') { st.mode = 'stop'; st.at = 'top'; st.pose = poseOf('top'); } go(id); },
+    portalIn, portalOut,
     setTipText(fn) { tipText = fn; },
     addStop(id, fn) { custom[id] = fn; },
     setTargets(list) {
@@ -471,6 +531,7 @@ export function createRig(camera, dom) {
         camera.position.set(...W(x, y, h)); camera.up.set(0, 1, 0); camera.lookAt(...W(lx, ly, lh));
         return;
       }
+      if (st.portal) { stepPortal(dt); return; }
       if (st.tw) stepTravel(dt);
       else if (st.mode === 'intro') applyIntro();
       else if (st.mode === 'fly') {

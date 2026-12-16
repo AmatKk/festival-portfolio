@@ -104,6 +104,8 @@ export function createProjectPage(rig) {
   // scroll nahor po plnom priblížení: tlačidlo sa plní (--dive) a potom sa otvorí stránka projektu
   window.addEventListener('festival:overscroll', (e) => more.style.setProperty('--dive', e.detail.v.toFixed(3)));
   window.addEventListener('festival:dive', (e) => { if (openId === e.detail.id && !detail.isOpen()) detail.open(e.detail.id); });
+  // klik na dlaždicu v galérii (js/gallery.js) -> stránka projektu
+  window.addEventListener('festival:open-detail', (e) => { if (!detail.isOpen()) detail.open(e.detail.id); });
   window.addEventListener('festival:arrive', (e) => { if (e.detail.id === 'about') show('about'); });
   window.addEventListener('festival:depart', () => { if (openId === 'about') hide(); });
   window.addEventListener('festival:unfocus', hide);

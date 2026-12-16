@@ -1,10 +1,13 @@
 // NEKONEČNÁ STENA PROJEKTOV na krajných LED hlavného stageu (podľa „Infinite gallery“ z reelu 15.12.).
 // Jedna periodická textúra (mriežka dlaždíc s prácami a fotkami, stĺpce posunuté o pol dlaždice) sa na GPU
 // opakuje (RepeatWrapping) a posúva cez texture.offset – pomaly sama a za kurzorom pri ťahaní, so zotrvačnosťou.
-// Klik na dlaždicu (bez ťahania) presunie kameru k tej práci. Obidva panely zdieľajú jeden obrázok (jedno nahratie do GPU).
+// Klik (bez ťahania) = vstup do galérie: kamera vletí do LED a otvorí sa nekonečná stena prác cez celú obrazovku (js/gallery.js).
+// Obidva panely zdieľajú jeden obrázok (jedno nahratie do GPU).
 import * as THREE from 'three';
 import { CONTENT } from '../content.js';
 import { t, onLang } from '../i18n.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const COLS = 6, ROWS = 4, TW = 340, TH = 340, GAP = 12;
 const PW = COLS * TW, PH = ROWS * TH; // perióda 2040 × 1360 px
@@ -126,8 +129,18 @@ export async function buildWall(panels) {
   };
 }
 
-// ovládanie: ťahanie po stene ju posúva (pred ovládaním kamery v rig.js), klik bez ťahania = presun k práci
-export function wallInput(wall, rig, camera, dom) {
+// ovládanie: ťahanie po stene ju posúva (pred ovládaním kamery v rig.js), klik bez ťahania = vstup do galérie (onEnter)
+export function wallInput(wall, rig, camera, dom, onEnter) {
+  const tip = document.getElementById('tip');
+  let tipOn = false;
+  const showTip = (on, x, y) => {
+    if (!tip || on === tipOn && !on) return;
+    tipOn = on; tip.hidden = !on;
+    if (!on) return;
+    tip.innerHTML = `<b>${esc(t('galTitle'))}</b> · ${esc(t('galEnter'))}`;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tip.style.transform = x > innerWidth - 300 ? 'translate(calc(-100% - 14px), 14px)' : '';
+  };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const meshes = wall.walls.map((w) => w.mesh);
   const hit = (x, y) => {
@@ -148,7 +161,11 @@ export function wallInput(wall, rig, camera, dom) {
   }, { capture: true });
   addEventListener('pointermove', (e) => {
     if (!g) {
-      if (e.target === dom && active() && e.pointerType === 'mouse') { const h = hit(e.clientX, e.clientY); if (h) dom.style.cursor = 'grab'; }
+      if (e.target === dom && active() && e.pointerType === 'mouse') {
+        const h = hit(e.clientX, e.clientY);
+        if (h) dom.style.cursor = 'pointer';
+        showTip(!!h, e.clientX, e.clientY);
+      } else if (tipOn) showTip(false);
       return;
     }
     e.stopPropagation();
@@ -167,7 +184,7 @@ export function wallInput(wall, rig, camera, dom) {
     e.stopPropagation();
     g.w.drag = false;
     document.body.classList.remove('dragging');
-    if (!g.moved) { const id = wall.idAt(g.w, g.uv); if (id) rig.go(id); }
+    if (!g.moved) { showTip(false); onEnter?.(g.w.mesh, wall.idAt(g.w, g.uv)); }
     else { g.w.vx = Math.max(-0.6, Math.min(0.6, g.w.vx)); g.w.vy = Math.max(-0.6, Math.min(0.6, g.w.vy)); }
     eat = true; g = null;
     setTimeout(() => { eat = false; }, 450); // po dotyku nemusí prísť click

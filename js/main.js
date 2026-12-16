@@ -23,6 +23,7 @@ import { buildFerris } from './world/ferris.js';
 import { buildMMB } from './world/mmb.js';
 import { buildUnity } from './world/unity.js';
 import { buildWall, wallInput } from './world/wall.js';
+import { createGallery } from './gallery.js';
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -101,10 +102,10 @@ async function build() {
   setLoad(0.1);
   const main = await buildMainStage(scene);
   updaters.push(main);
-  // krajné LED hlavného stageu: nekonečná stena projektov (ťahať, klik = presun k práci)
+  // krajné LED hlavného stageu: nekonečná stena projektov (ťahať, klik = vstup do galérie cez celú obrazovku)
   const wall = await buildWall(main.wallPanels);
   updaters.push(wall);
-  wallInput(wall, rig, camera, canvas);
+  wallInput(wall, rig, camera, canvas, (mesh, id) => gallery.open(mesh, id));
   setLoad(0.2);
   updaters.push(await buildSideStages(scene, layout));
   updaters.push(buildCrowd(scene, layout));
@@ -134,6 +135,7 @@ async function build() {
 const rig = createRig(camera, canvas);
 const fmap = createMap(rig, camera);
 createProjectPage(rig);
+const gallery = createGallery(rig);
 createUI(rig);
 onLang(() => refreshLEDs());
 const timer = new THREE.Timer(); timer.connect(document);
@@ -141,7 +143,7 @@ const fogNear = 0.0016, fogFar = 0.0006;
 
 function frame() {
   timer.update();
-  if (window.__pause3d) return; // stránka projektu celá zakrýva 3D (js/detail.js) -> nič nekresliť
+  if (window.__pause3d || window.__galFull) return; // stránka projektu / galéria celá zakrýva 3D -> nič nekresliť
   const dt = Math.min(timer.getDelta(), 0.1);
   const t = timer.getElapsed();
   rig.update(dt);

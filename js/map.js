@@ -359,11 +359,19 @@ export function createMap(rig, camera) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     closing = setTimeout(() => { dlg.close(); then?.(); }, reduce ? 0 : 200);
   }
+  // klik na prácu: žiadny rámček, len guľôčka cieľa jemne vyskočí a potom sa mapa zavrie
   function goTo(id) {
-    close(() => {
+    const pin = pins.find((p) => p.s.id === id || (id === 'about' && p.s.id === 'home'));
+    document.activeElement?.blur?.();
+    if (pin && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      pin.g.parentNode.appendChild(pin.g);
+      pin.g.classList.remove('go'); pin.g.getBBox(); pin.g.classList.add('go');
+      setTimeout(() => { pin.g.classList.remove('go'); go(); }, 280);
+    } else go();
+    function go() { close(() => {
       if (rig.state.mode === 'intro') rig.jump(id);
       else rig.go(id);
-    });
+    }); }
   }
   btn.addEventListener('click', () => (dlg.open ? close() : open()));
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
