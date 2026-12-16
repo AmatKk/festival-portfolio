@@ -18,7 +18,8 @@ UI.galEnter = { en: 'enter the gallery', sk: 'vstúpiť do galérie' };
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const LED_BRIGHT = Math.pow(0.8, 1 / 2.2); // LED má farbu 0.8 v lineárnom priestore -> v sRGB ~0.9
-const BEND = 0.06; // prehnutie dovnútra (pincushion): okraje sú bližšie a väčšie, akoby sme stáli vnútri
+const BEND = 0.06;
+const GROW = 1.5; // v galérii o tretinu menšie dlaždice ako na LED zo stageu: LED sa počas preletu plynulo „oddiali“ // prehnutie dovnútra (pincushion): okraje sú bližšie a väčšie, akoby sme stáli vnútri
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
@@ -266,9 +267,11 @@ export function createGallery(rig, camera) {
     if (open || busy) return;
     const flight = rig.portalIn(ent.mesh, 1);
     if (!flight) return;
-    busy = true; entry = ent;
+    busy = true; entry = ent; wall = w;
     document.body.dataset.gal = '1';
+    zoomWall(ent, ent.zoom, GROW, reduced.matches ? 0.3 : 1.0, (s) => s * s * (1.6 - 0.6 * s)); // v rytme preletu
     await Promise.all([init(w), flight]);
+    cancelAnimationFrame(zoomRaf); wall.setZoom(ent, GROW);
     resize();
     S.fit = fitPanel(ent.mesh);
     S.sclLed = ent.tex.repeat.x * PW / S.fit.b; // px periódy na px obrazovky
@@ -304,12 +307,26 @@ export function createGallery(rig, camera) {
       finish(false);
     } };
   }
+  // obsah LED sa zmenšuje/zväčšuje súbežne s pohybom kamery
+  let zoomRaf = 0;
+  function zoomWall(ent, from, to, dur, ease) {
+    cancelAnimationFrame(zoomRaf);
+    const t0 = performance.now();
+    const step = (now) => {
+      const s = Math.min(1, (now - t0) / 1000 / dur);
+      wall.setZoom(ent, from + (to - from) * ease(s));
+      if (s < 1) zoomRaf = requestAnimationFrame(step);
+    };
+    zoomRaf = requestAnimationFrame(step);
+  }
   function finish(toProject) {
     open = false; busy = false; S.closing = false; S.tw = null;
     window.__galFull = false;
     delete document.body.dataset.gal;
     root.classList.remove('ui');
     rig.portalOut(toProject); // do projektu bez cúvania, inak kamera plynulo vycúva z LED
+    if (toProject) { cancelAnimationFrame(zoomRaf); wall.setZoom(entry, 1); }
+    else zoomWall(entry, entry.zoom, 1, reduced.matches ? 0.3 : 1.1, (s) => 1 - Math.pow(1 - s, 3));
     // galéria zmizne až keď 3D nakreslí nový snímok (inak by na okamih preblikol starý obraz)
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!open) { root.hidden = true; cancelAnimationFrame(raf); setHover(null); } }));
   }

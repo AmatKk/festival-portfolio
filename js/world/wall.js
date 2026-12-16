@@ -105,7 +105,7 @@ export async function buildWall(panels) {
     tex.offset.set(i * 0.37, i * 0.21);
     mesh.material = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.8, 0.8, 0.8), side: THREE.DoubleSide, toneMapped: false, fog: false });
     mesh.userData.wall = true;
-    return { mesh, tex, vx: (i ? -1 : 1) * 0.012, vy: (i ? 1 : -1) * 0.006, drag: false };
+    return { mesh, tex, rx, ry, zoom: 1, vx: (i ? -1 : 1) * 0.012, vy: (i ? 1 : -1) * 0.006, drag: false };
   });
   onLang(async () => { await paint(cv, list); for (const w of walls) w.tex.needsUpdate = true; });
 
@@ -124,8 +124,15 @@ export async function buildWall(panels) {
     const yy = ((y - (c % 2) * TH / 2) % PH + PH) % PH, r = Math.floor(yy / TH);
     return list[c * ROWS + r]?.id ?? null;
   }
+  // zmenšenie obsahu LED (f = 1.5 -> o tretinu menšie dlaždice), stred panelu ostáva na mieste – pri vstupe do galérie
+  function setZoom(w, f) {
+    const tex = w.tex, cx = 0.5 * tex.repeat.x + tex.offset.x, cy = 0.5 * tex.repeat.y + tex.offset.y;
+    tex.repeat.set(w.rx * f, w.ry * f);
+    tex.offset.set(cx - 0.5 * tex.repeat.x, cy - 0.5 * tex.repeat.y);
+    w.zoom = f;
+  }
   return {
-    walls, idAt, idAtPx,
+    walls, idAt, idAtPx, setZoom,
     paint: (canvas, opts) => paint(canvas, list, opts),
     update(t) {
       const dt = Math.min(0.1, Math.max(0, t - last)); last = t;
