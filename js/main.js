@@ -23,6 +23,7 @@ import { buildFerris } from './world/ferris.js';
 import { buildMMB } from './world/mmb.js';
 import { buildUnity } from './world/unity.js';
 import { buildWall, wallInput } from './world/wall.js';
+import { buildFireworks } from './world/fireworks.js';
 import { createGallery } from './gallery.js';
 
 const canvas = document.getElementById('scene');
@@ -88,6 +89,7 @@ function planStages(L) {
 }
 
 const updaters = [];
+let fireworks = null;
 async function build() {
   // nadpisy na LED sa kreslia do canvasu písmom Goldman – musí byť načítané skôr (najviac 2,5 s, potom náhradné)
   const fonts = Promise.race([
@@ -112,6 +114,9 @@ async function build() {
   setLoad(0.3);
   updaters.push(buildProps(scene, layout));
   updaters.push(buildFerris(scene, layout));
+  // ohňostroj za hlavným stageom (video ~10 MB sa sťahuje až po úvode, nebrzdí načítanie)
+  fireworks = buildFireworks(scene);
+  addEventListener('festival:revealed', fireworks.load, { once: true });
   setLoad(0.35);
   try {
     const mmb = await buildMMB(scene, layout, mmbInfo, (v) => setLoad(0.35 + v * 0.6), camera);
@@ -143,11 +148,12 @@ const fogNear = 0.0016, fogFar = 0.0006;
 
 function frame() {
   timer.update();
-  if (window.__pause3d || window.__galFull) return; // stránka projektu / galéria celá zakrýva 3D -> nič nekresliť
+  if (window.__pause3d || window.__galFull) { fireworks?.idle(); return; } // stránka projektu / galéria celá zakrýva 3D -> nič nekresliť
   const dt = Math.min(timer.getDelta(), 0.1);
   const t = timer.getElapsed();
   rig.update(dt);
   for (const u of updaters) u.update?.(t);
+  fireworks?.update(t, camera);
   // vysoko nad areálom menej hmly (pohľad zhora musí byť čistý)
   const k = THREE.MathUtils.smoothstep(camera.position.y, 30, 300);
   scene.fog.density = THREE.MathUtils.lerp(fogNear, fogFar, k);
