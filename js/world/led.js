@@ -136,19 +136,6 @@ async function drawDisc(ctx, N) {
   }
 }
 
-// zoznam skillov jedného z nás
-function skills(ctx, who, w, h) {
-  const s = CONTENT.people[who].skills;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = P.acc;
-  const title = t(s.title);
-  fit(ctx, title, w - 60, 40);
-  ctx.fillText(title, 30, 40);
-  ctx.fillRect(30, 96, w - 60, 4);
-  const step = (h - 150) / s.items.length;
-  ctx.fillStyle = P.ink; ctx.textBaseline = 'middle';
-  s.items.forEach((it, i) => { fit(ctx, it, w - 60, 36, 600); ctx.fillText(it, 30, 130 + i * step + step / 2); });
-}
-
 async function draw(kind) {
   const cv = document.createElement('canvas');
   const ctx = cv.getContext('2d');
@@ -168,8 +155,16 @@ async function draw(kind) {
     ctx.fillStyle = 'rgba(250,246,240,0.35)'; ctx.fillRect(w / 2 - 1.5, 60, 3, h - 120);
   } else if (kind === 'skillsL' || kind === 'skillsR') {
     w = 420; h = 840; cv.width = w; cv.height = h;
+    const s = CONTENT.people[kind === 'skillsL' ? 'mato' : 'adam'].skills;
     if (CONFIG.mainStage === 'twoface' && kind === 'skillsR') grad(ctx, w, h, '#6a2010', '#2a0b08'); else grad(ctx, w, h, '#0e1a3c', '#1d3270');
-    skills(ctx, kind === 'skillsL' ? 'mato' : 'adam', w, h);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = P.acc;
+    const title = t(s.title);
+    fit(ctx, title, w - 60, 40);
+    ctx.fillText(title, 30, 40);
+    ctx.fillRect(30, 96, w - 60, 4);
+    const step = (h - 150) / s.items.length;
+    ctx.fillStyle = P.ink; ctx.textBaseline = 'middle';
+    s.items.forEach((it, i) => { fit(ctx, it, w - 60, 36, 600); ctx.fillText(it, 30, 130 + i * step + step / 2); });
   } else if (kind === 'friezeL' || kind === 'friezeR') { // Two-Face: pás ležiaci nad stenou projektov
     w = 1200; h = 200; cv.width = w; cv.height = h;
     const L = kind === 'friezeL', txt = t(CONTENT.people[L ? 'mato' : 'adam'].strip), g = ctx.createLinearGradient(0, 0, w, 0);

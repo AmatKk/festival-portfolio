@@ -1,7 +1,7 @@
 // HLAVNÝ STAGE „TWO-FACE“ (návrh Adam): ľavá strana čistá (stĺpy, celý disk), pravá spálená (črepy, rozbitý disk, natrhnuté linky).
 // Model: assets/models/two_face.glb (export zo StageCraft projektu, metre, +z k publiku). Pôdorys = V v šírke pôvodného stageu (173 m): DJ vzadu v strede,
 // ramená idú dopredu k divákom a dav stojí aj medzi nimi (crowd.js -> inV). Svetelné steny a LED sú natočené s ramenami (WING).
-// každý kus modelu má vlastnú mierku a miesto (POSTS, LED). Motív: ĽAVÁ = PORIADOK (rovné rady pixelových tyčí, kružnice),
+// Každý kus modelu má vlastnú mierku a miesto (POSTS, LED). Motív: ĽAVÁ = PORIADOK (rovné rady pixelových tyčí, kružnice),
 // PRAVÁ = CHAOS (tie isté tyče polámané, LED roztrieštené, oheň, iskry, láva v decku).
 // ŽIADNE SVETLO CEZ LED: beamy sú za stenou alebo na vrchu stĺpov a mieria hore; linky idú nad LED alebo za nimi.
 // Prepínač medzi týmto a pôvodným stageom: config.js -> mainStage.
@@ -36,18 +36,18 @@ const stepTop = (x) => slope(30 + Math.floor((x - 30) / 9.6) * 9.6 + 4);
 
 // kusy rozbitej polovice (metre od stredu disku); praskliny idú OKOLO bloku s Adamom (led.js -> ABOUT)
 const deg = THREE.MathUtils.degToRad;
-function jag(a, b, Rn, step = 2.2, amp = 0.28) { // zubatá prasklina a -> b (bez koncov)
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(L / step)), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
-  return Array.from({ length: n - 1 }, (_, i) => { const t = (i + 1) / n, o = uni(Rn, -amp, amp); return [a[0] + (b[0] - a[0]) * t + nx * o, a[1] + (b[1] - a[1]) * t + ny * o]; });
+function jag(a, b, Rn) { // zubatá prasklina a -> b (bez koncov)
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(L / 2.2)), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+  return Array.from({ length: n - 1 }, (_, i) => { const t = (i + 1) / n, o = uni(Rn, -0.28, 0.28); return [a[0] + (b[0] - a[0]) * t + nx * o, a[1] + (b[1] - a[1]) * t + ny * o]; });
 }
 function pieces(Rn) {
   const rim = (a, r = R) => [Math.cos(deg(a)) * r, Math.sin(deg(a)) * r];
-  const arc = (a0, a1, n = 8) => Array.from({ length: n + 1 }, (_, i) => rim(a0 + (a1 - a0) * i / n, R - (i === 0 || i === n ? 0 : Rn() * 1.1)));
+  const arc = (a0, a1) => Array.from({ length: 9 }, (_, i) => rim(a0 + (a1 - a0) * i / 8, R - (i % 8 ? Rn() * 1.1 : 0)));
   const line = (...p) => p.flatMap((q, i) => (i < p.length - 1 ? [q, ...jag(q, p[i + 1], Rn)] : [q]));
   const T = ABOUT.top + 0.45, B = ABOUT.top - ABOUT.h - 0.45, X = ABOUT.w + 0.35;
   const at = Math.asin(T / R) * 180 / Math.PI, ax = Math.acos(X / R) * 180 / Math.PI;
   return [
-    { z: 0.3, r: [0, 0, 0], p: [[0.3, B], ...line([X, B], [X, T]).slice(0), [0.3, T]] },                       // Adam (rovný, text sa neláme)
+    { z: 0.3, r: [0, 0, 0], p: [[0.3, B], ...line([X, B], [X, T]), [0.3, T]] },                       // Adam (rovný, text sa neláme)
     { z: 0.9, r: [0.03, 0, 0.012], p: [...line([0.3, T + 0.5], [9, T + 0.4], rim(66)), ...arc(66, 90).slice(1, -1), [0.3, R - 0.1]] },
     { z: 0.2, r: [0.02, -0.03, -0.02], p: [...line([9.6, T + 0.4], rim(at + 1.5)), ...arc(at + 1.5, 64.5).slice(1)] },
     { z: 1.0, r: [0, -0.06, 0.015], p: [...line([X + 0.5, 4], rim(8)), ...arc(8, ax - 3).slice(1)] },
@@ -65,13 +65,13 @@ function face(pts) {
 }
 
 // roztrieštenie obdĺžnika w × h: Voronoi z pár bodov, medzi kusmi čierne praskliny; jedna geometria, UV celého obrazu
-function shatter(w, h, n, gap, Rn, spread = 0.05) {
+function shatter(w, h, n, spread, Rn) {
   const seeds = Array.from({ length: n }, () => [uni(Rn, -w / 2, w / 2), uni(Rn, -h / 2, h / 2)]), pos = [], uv = [];
   seeds.forEach((c, i) => {
     let poly = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
-    seeds.forEach((d, j) => { // orezanie polrovinou bližšou k c, posunutou o pol praskliny
+    seeds.forEach((d, j) => { // orezanie polrovinou bližšou k c, posunutou o pol praskliny (0.12 m)
       if (i === j) return;
-      const nx = d[0] - c[0], ny = d[1] - c[1], L = Math.hypot(nx, ny), k = (d[0] ** 2 + d[1] ** 2 - c[0] ** 2 - c[1] ** 2) / 2 / L - gap / 2;
+      const nx = d[0] - c[0], ny = d[1] - c[1], L = Math.hypot(nx, ny), k = (d[0] ** 2 + d[1] ** 2 - c[0] ** 2 - c[1] ** 2) / 2 / L - 0.12;
       const D = (p) => (p[0] * nx + p[1] * ny) / L - k, out = [];
       poly.forEach((p, a) => { const q = poly[(a + 1) % poly.length], dp = D(p), dq = D(q); if (dp <= 0) out.push(p); if (dp * dq < 0) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
       poly = out;
@@ -88,10 +88,10 @@ function shatter(w, h, n, gap, Rn, spread = 0.05) {
 
 // nasvietenie zospodu bez skutočných svetiel (tie stoja výkon v každom pixeli scény): farba slabne s výškou
 const up = { L: { value: new THREE.Color() }, R: { value: new THREE.Color() }, C: { value: new THREE.Color() } };
-function uplit(src, col, k, h, y0 = RISE, dark = 0.3, rim = 0) {
+function uplit(src, col, k, h, dark, rim = 0) {
   const m = src.clone(); m.color.multiplyScalar(dark); m.roughness = Math.max(m.roughness, 0.8); m.metalness = Math.min(m.metalness, 0.15); // tmavá konštrukcia, tvar kreslí svetlo zospodu
   m.onBeforeCompile = (s) => {
-    s.uniforms.uUp = col; s.uniforms.uUpK = { value: new THREE.Vector3(k / dark, y0, h) };
+    s.uniforms.uUp = col; s.uniforms.uUpK = { value: new THREE.Vector3(k / dark, RISE, h) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec3 uUp; uniform vec3 uUpK;')
@@ -121,13 +121,14 @@ const pixMat = (a, b, k, flick) => new THREE.ShaderMaterial({
     }`,
   toneMapped: false,
 });
-function tube(pts, rad, seed) {
-  const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-  const L = c.getLength(), g = new THREE.TubeGeometry(c, Math.max(12, Math.round(L / 1.2)), rad, 5);
-  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * L);
+function pixTube(c, segs, rad, sides, seed) {
+  const L = c.getLength(), g = new THREE.TubeGeometry(c, segs ?? Math.max(12, Math.round(L / 1.2)), rad, sides), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * L);
   g.setAttribute('aS', new THREE.Float32BufferAttribute(new Float32Array(uv.count).fill(seed), 1));
   return g;
 }
+const tube = (pts, rad, seed) => pixTube(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), null, rad, 5, seed);
+const bar = (a, b, rad, seed) => pixTube(new THREE.LineCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b)), 1, rad, 4, seed);
 
 // veľká mäkká žiara v opare (jedna plocha, bez skutočného svetla)
 function haze(x, y, z, w, h, c, a) {
@@ -135,7 +136,7 @@ function haze(x, y, z, w, h, c, a) {
   m.position.set(x, y, z); return m;
 }
 
-// OHEŇ: žeravé praskliny (GLSL), spoločné pre disk aj mólo
+// OHEŇ: žeravé praskliny (GLSL), spoločné pre disk aj deck
 const FIRE = `
   float tfH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float tfN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(tfH(i), tfH(i + vec2(1,0)), f.x), mix(tfH(i + vec2(0,1)), tfH(i + vec2(1,1)), f.x), f.y); }
@@ -205,7 +206,7 @@ function embers(Rn, n = 520) {
 }
 
 export async function buildTwoFace(scene) {
-  const P = CONFIG.palette, Rn = rng(12);
+  const Rn = rng(12);
   const g = new THREE.Group(); g.name = 'mainStage';
   g.position.set(0, 0, -TF.mapY);
   const wpos = (x, y, z) => [x, y, z - TF.mapY];
@@ -233,14 +234,14 @@ export async function buildTwoFace(scene) {
   const cache = new Map();
   const side = (m, n) => { // L = čistá, R = spálená, C = stred
     const s = /clean|column|flowing/i.test(n) ? 'L' : /burnt|shard|folded/i.test(n) ? 'R' : 'C';
-    const part = /^Deck/.test(n) ? 'd' : /^Disc/.test(n) ? 'o' : /^(Column|Shard)/.test(n) ? 'p' : 'c', key = m.name + s + part;
+    const part = /^Disc/.test(n) ? 'o' : /^(Column|Shard)/.test(n) ? 'p' : 'c', key = m.name + s + part;
     if (!cache.has(key)) {
-      const glow = { d: 0.3, o: 0.3, p: s === 'L' ? 1.0 : 0.8, c: s === 'L' ? 0.95 : 0.4 }[part], h = { d: 6, o: 16, p: 11, c: 24 }[part];
+      const glow = { o: 0.3, p: s === 'L' ? 1.0 : 0.8, c: s === 'L' ? 0.95 : 0.4 }[part], h = { o: 16, p: 11, c: 24 }[part];
       let r;
       if (m.name === 'Oxblood') r = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a12').multiplyScalar(part === 'p' ? 1.25 : 0.25), toneMapped: false, side: THREE.DoubleSide });
-      else if (s === 'L') r = uplit(m, up.L, glow * 1.15, h, part === 'd' ? 0 : RISE, 0.22, part === 'c' ? 0.5 : part === 'p' ? 0.22 : 0);
-      else if (s === 'R') r = uplit(m, up.R, glow * (m.name === 'Burnt copper' ? 1.2 : 2.6), h, part === 'd' ? 0 : RISE, 0.6, part === 'c' ? 0.25 : part === 'p' ? 0.3 : 0);
-      else r = uplit(m, up.C, 0.4, h, RISE, 0.4);
+      else if (s === 'L') r = uplit(m, up.L, glow * 1.15, h, 0.22, part === 'c' ? 0.5 : part === 'p' ? 0.22 : 0);
+      else if (s === 'R') r = uplit(m, up.R, glow * (m.name === 'Burnt copper' ? 1.2 : 2.6), h, 0.6, part === 'c' ? 0.25 : part === 'p' ? 0.3 : 0);
+      else r = uplit(m, up.C, 0.4, h, 0.4);
       cache.set(key, r);
     }
     return cache.get(key);
@@ -249,14 +250,14 @@ export async function buildTwoFace(scene) {
   for (const o of [...gltf.scene.children]) {
     const n = o.userData.name ?? o.name;
     if (/^LED wall|^Torn line|^Stairs/.test(n)) continue; // LED, linky aj schody sa riešia nižšie
-    o.traverse((c) => { if (c.isMesh) c.material = side(c.material, n); });
+    o.traverse((c) => { if (c.isMesh) c.material = /^Deck/.test(n) ? deckGlow : side(c.material, n); });
     const p = o.position, C = TF.centre;
     if (/^(Column|Shard)/.test(n)) { src[n] = o; continue; }
-    if (/^Disc/.test(n)) { o.scale.set(DS, DS, DS); p.set(p.x * DS, CY + (p.y - 9.1) * DS, LED_Z + (p.z + 0.9) * DS - (/burnt/.test(n) ? 1.9 : 0.2)); }
-    else if (/^Deck/.test(n)) { o.scale.set(KX, KY, KZ); p.set(0, 0, 0); o.traverse((c) => { if (c.isMesh && c.material.name !== 'Oxblood') c.material = deckGlow; }); }
+    if (/^Disc/.test(n)) { o.scale.setScalar(DS); p.set(p.x * DS, CY + (p.y - 9.1) * DS, LED_Z + (p.z + 0.9) * DS - (/burnt/.test(n) ? 1.9 : 0.2)); }
+    else if (/^Deck/.test(n)) { o.scale.set(KX, KY, KZ); p.set(0, 0, 0); }
     else { o.scale.setScalar(C); p.set(p.x * C, RISE + (p.y - 1.2) * C, p.z * C + 2.4);
       if (/folded/.test(n)) o.traverse((c) => { // hrany pokrčenej polovice: laserový mapping
-        if (!c.isMesh || c.userData.e) return; const e = new THREE.LineSegments(new THREE.EdgesGeometry(c.geometry, 24), edgeHot); e.userData.e = 1; o.add(e); e.position.copy(c === o ? new THREE.Vector3() : c.position);
+        if (!c.isMesh) return; const e = new THREE.LineSegments(new THREE.EdgesGeometry(c.geometry, 24), edgeHot); if (c !== o) e.position.copy(c.position); o.add(e);
       }); }
     g.add(o);
   }
@@ -293,7 +294,7 @@ export async function buildTwoFace(scene) {
     p.position.set(s * LX(cx), (y0 + y1) / 2, 0); if (!L) p.rotation.z = { skills: -0.012, work: 0.014, frieze: -0.022 }[k];
     wing[s].add(p);
     const q = quad([-w / 2, h / 2, 0], [w / 2, h / 2, 0], [w / 2, -h / 2, 0], [-w / 2, -h / 2, 0]);
-    const m = new THREE.Mesh(L ? q : shatter(w, h, { work: 13, skills: 1, frieze: 1 }[k], 0.24, Rn, { work: 0.07, skills: 0, frieze: 0 }[k]), k === 'work' ? new THREE.MeshBasicMaterial({ color: 0x060609 }) : await ledMaterial(k + (L ? 'L' : 'R')));
+    const m = new THREE.Mesh(L ? q : (k === 'work' ? shatter(w, h, 13, 0.07, Rn) : shatter(w, h, 1, 0, Rn)), k === 'work' ? new THREE.MeshBasicMaterial({ color: 0x060609 }) : await ledMaterial(k + (L ? 'L' : 'R')));
     m.name = 'LED_' + (k === 'work' ? (L ? 'work0' : 'work1') : k + (L ? 'L' : 'R')); p.add(m);
     if (k === 'work' && !L) { // klik do praskliny medzi kusmi je tiež klik na stenu
       const solid = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
@@ -306,7 +307,7 @@ export async function buildTwoFace(scene) {
       for (let d = 0.5; d < per; d += uni(Rn, 1.4, 3.2)) {
         const [ex, ey, a] = d < w ? [d - w / 2, h / 2, 0] : d < w + h ? [w / 2, h / 2 - (d - w), -Math.PI / 2] : d < 2 * w + h ? [w / 2 - (d - w - h), -h / 2, Math.PI] : [-w / 2, -h / 2 + (d - 2 * w - h), Math.PI / 2];
         const b = uni(Rn, 0.8, 2), sh = new THREE.ShapeGeometry(new THREE.Shape([[-b, uni(Rn, 0.3, 0.8)], [uni(Rn, -0.4, 0.4), uni(Rn, 0.7, 1.7)], [b, uni(Rn, 0.2, 0.7)], [uni(Rn, -0.5, 0.5), -uni(Rn, 0.1, 0.45)]].map((v) => new THREE.Vector2(...v))));
-        sh.rotateZ(a); sh.translate(ex, ey, uni(Rn, 0.1, 0.35)); sh.applyMatrix4(new THREE.Matrix4().makeRotationZ(p.rotation.z)); sh.translate(p.position.x, p.position.y, p.position.z);
+        sh.rotateZ(a); sh.translate(ex, ey, uni(Rn, 0.1, 0.35)); sh.rotateZ(p.rotation.z); sh.translate(...p.position);
         plate.push(sh);
       }
     }
@@ -319,7 +320,6 @@ export async function buildTwoFace(scene) {
   cold.push(tube(ring(90.6, 246, R + 1.1, LED_Z + 1.4), 0.34, 0.1), tube(ring(90.6, 244, R + 2.6, LED_Z + 1.2), 0.16, 0.4));
   [[-60, -41], [-38, -16], [-12, 9], [12, 33], [37, 58], [62, 89.4]].forEach(([a, b], i) => { hot.push(tube(ring(a, b, R + [1.2, 2.2, 1.4, 2.8, 1.6, 1.1][i], LED_Z + 1.6), 0.3, 0.13 * i)); });
   // svetelné steny z pixelových tyčí: vľavo dokonalý rad, vpravo tie isté tyče polámané a rozhádzané
-  const bar = (a, b, rad, seed) => { const c = new THREE.LineCurve3(new THREE.Vector3(...a), new THREE.Vector3(...b)), L = c.getLength(), q = new THREE.TubeGeometry(c, 1, rad, 4), uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * L); q.setAttribute('aS', new THREE.Float32BufferAttribute(new Float32Array(uv.count).fill(seed), 1)); return q; };
   for (let x = 32; x < 87; x += 1.6) { // v súradniciach krídla
     const l = LX(x), b = -4.8;
     fins.push(bar([-l, 0.5, b], [-l, stepTop(x) + 1.2, b], 0.17, x * 0.012));

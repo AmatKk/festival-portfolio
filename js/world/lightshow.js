@@ -162,7 +162,7 @@ export function createLightShow(main) {
           lean += q * (a.circle * 0.4 * Math.cos(m * 2 + f.i * 0.4) + a.sweep * 0.8 * Math.sin(m * 1.3 + hash(f.i, 3) * 6.28) + a.wave * 0.12 * Math.sin(m + f.i * 0.5));
           tilt += q * (a.wave * 0.5 * Math.sin(m * 2 + f.i * 0.55) + a.circle * 0.4 * Math.sin(m * 2 + f.i * 0.4) + a.sweep * 0.35 * Math.sin(m * 1.7 + hash(f.i, 7) * 6.28));
           if (f.side) lean = f.side * clamp(f.side * lean, 0.14, 1.2); // rohové beamy len smerom von od LED
-          if (SH && f.grp === 'beams') { const d = Math.sign(f.x); lean = d * Math.max(d * lean, -0.6); } // krídla V sú pred diskom: dovnútra len tak, aby lúč prešiel nad LED
+          if (main.show && f.grp === 'beams') { const d = Math.sign(f.x); lean = d * Math.max(d * lean, -0.6); } // krídla V sú pred diskom: dovnútra len tak, aby lúč prešiel nad LED
           if (f.base !== undefined) { lean = f.base + clamp(lean, -1, 1) * 0.25; tilt = clamp(tilt * 0.4, -0.3, 0.3); }
           else { lean = clamp(lean, -1.25, 1.25); tilt = clamp(tilt, -0.45, 1.2); }
           f.lean += (lean - f.lean) * near(5); f.tilt += (tilt - f.tilt) * near(5);
