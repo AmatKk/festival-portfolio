@@ -28,7 +28,7 @@ export const CONTENT = {
     },
     adam: {
       name: 'ADAM ZVOLENSKÝ',
-      photo: null, // TODO(Adam): fotka do assets/people/ a cesta sem
+      photo: 'assets/people/adam.jpg',
       role: { en: 'tech · light · signal', sk: 'technika · svetlo · signál' },
       bio: {
         en: 'Martin makes it look good. Adam makes it turn on. Speaks Art-Net and a bit of human. When it works, nobody asks who did it. When it doesn’t, blame the cable.',
