@@ -30,7 +30,10 @@ export const CONTENT = {
       name: 'ADAM ZVOLENSKÝ',
       photo: null, // TODO(Adam): fotka do assets/people/ a cesta sem
       role: { en: 'lorem · ipsum · dolor', sk: 'lorem · ipsum · dolor' },
-      bio: LOREM, // TODO(Adam)
+      bio: {
+        en: 'Martin makes it look good. Adam makes it turn on. Speaks Art-Net and a bit of human. When it works, nobody asks who did it. When it doesn’t, blame the cable.',
+        sk: 'Martin robí, aby to vyzeralo. Adam, aby sa to zaplo. Hovorí Art-Netom a trochu aj ľudsky. Keď to ide, nikto sa nepýta, kto to robil. Keď nejde, môže za to kábel.',
+      },
       photos: [null, null, null], // TODO(Adam)
       skills: {
         title: { en: 'TECH & SYSTEMS', sk: 'TECH & SYSTÉMY' },
