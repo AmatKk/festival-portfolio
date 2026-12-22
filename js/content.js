@@ -37,7 +37,7 @@ export const CONTENT = {
       photos: [null, null, null], // TODO(Adam)
       skills: {
         title: { en: 'TECH & SYSTEMS', sk: 'TECH & SYSTÉMY' },
-        items: ['Depence R4 · Capture', 'Art-Net · sACN', 'NDI · Spout', 'Ubiquiti · MikroTik', 'Python · Lua', 'Lorem ipsum', 'Lorem ipsum', 'Lorem ipsum'],
+        items: ['Depence R4 · Capture', 'Art-Net · sACN', 'NDI · Spout', 'Ubiquiti · MikroTik', 'Python · Lua', 'QTAKE · DIT', 'Wireless video', 'VFX supervision'],
       },
       strip: { en: 'LOREM IPSUM · DOLOR', sk: 'LOREM IPSUM · DOLOR' }, // TODO(Adam)
     },

@@ -11,7 +11,8 @@ Všetko sa upravuje v `js/content.js`, obrázky idú do `assets/`. Keď niečo d
 ## O tebe (`people` → `adam`)
 
 - [ ] **3 ďalšie fotky** (`photos`): ulož ich do `assets/people/` a namiesto `null` napíš cestu, napr. `'assets/people/adam_2.jpg'`.
-- [ ] **3 zručnosti** (`skills.items`): posledné tri sú ešte „Lorem ipsum“. Skontroluj aj ostatné, či sedia.
+- [x] **3 zručnosti** (`skills.items`): QTAKE · DIT, Wireless video, VFX supervision.
+- [ ] Skontrolovať ostatných päť zručností, či sedia.
 - [ ] **Text na páse** (`strip`, EN/SK): teraz „LOREM IPSUM · DOLOR“. Martin tam má „BIELA NOC 2023 – 2025“.
 
 ## Tvoje práce (`works` → `adam1`, `adam2`, `adam3`)
