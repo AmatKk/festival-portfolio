@@ -11,9 +11,9 @@ Všetko sa upravuje v `js/content.js`, obrázky idú do `assets/`. Keď niečo d
 ## O tebe (`people` → `adam`)
 
 - [ ] **3 ďalšie fotky** (`photos`): ulož ich do `assets/people/` a namiesto `null` napíš cestu, napr. `'assets/people/adam_2.jpg'`.
-- [x] **3 zručnosti** (`skills.items`): QTAKE · DIT, Wireless video, VFX supervision.
+- [x] **3 zručnosti** (`skills.items`): Stage design, Pixel LED · Lasers, StageCraft · MVR.
 - [ ] Skontrolovať ostatných päť zručností, či sedia.
-- [ ] **Text na páse** (`strip`, EN/SK): teraz „LOREM IPSUM · DOLOR“. Martin tam má „BIELA NOC 2023 – 2025“.
+- [x] **Text na páse** (`strip`, EN/SK): „SKONTROLOVAL SI KÁBEL?“
 
 ## Tvoje práce (`works` → `adam1`, `adam2`, `adam3`)
 

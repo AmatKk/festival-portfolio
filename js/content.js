@@ -37,9 +37,9 @@ export const CONTENT = {
       photos: [null, null, null], // TODO(Adam)
       skills: {
         title: { en: 'TECH & SYSTEMS', sk: 'TECH & SYSTÉMY' },
-        items: ['Depence R4 · Capture', 'Art-Net · sACN', 'NDI · Spout', 'Ubiquiti · MikroTik', 'Python · Lua', 'QTAKE · DIT', 'Wireless video', 'VFX supervision'],
+        items: ['Depence R4 · Capture', 'Art-Net · sACN', 'NDI · Spout', 'Ubiquiti · MikroTik', 'Python · Lua', 'Stage design', 'Pixel LED · Lasers', 'StageCraft · MVR'],
       },
-      strip: { en: 'LOREM IPSUM · DOLOR', sk: 'LOREM IPSUM · DOLOR' }, // TODO(Adam)
+      strip: { en: 'DID YOU CHECK THE CABLE?', sk: 'SKONTROLOVAL SI KÁBEL?' },
     },
   },
   school: { en: 'VFX students · VŠMU Bratislava', sk: 'študenti VFX · VŠMU Bratislava' },
