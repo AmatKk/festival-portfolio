@@ -24,6 +24,8 @@ import { buildMMB } from './world/mmb.js';
 import { buildUnity } from './world/unity.js';
 import { buildWall, wallInput } from './world/wall.js';
 import { buildFireworks } from './world/fireworks.js';
+import { createLightShow } from './world/lightshow.js';
+import { createDesk } from './desk.js';
 import { createLightPool } from './world/lightpool.js';
 import { createGallery } from './gallery.js';
 
@@ -90,7 +92,7 @@ function planStages(L) {
 }
 
 const updaters = [];
-let fireworks = null, lightPool = null;
+let fireworks = null, lightPool = null, show = null, desk = null;
 const LIGHTS_FULL = new URLSearchParams(location.search).get('lights') === 'full';
 async function build() {
   // nadpisy na LED sa kreslia do canvasu písmom Goldman – musí byť načítané skôr (najviac 2,5 s, potom náhradné)
@@ -119,6 +121,9 @@ async function build() {
   // ohňostroj za hlavným stageom (video ~10 MB sa sťahuje až po úvode, nebrzdí načítanie)
   fireworks = buildFireworks(scene);
   addEventListener('festival:revealed', fireworks.load, { once: true });
+  // svetelný pult (tlačidlo „Mini game“ na hlavnom stagei)
+  show = createLightShow(main);
+  desk = createDesk(show, { pyro: () => fireworks.play() });
   setLoad(0.35);
   try {
     const mmb = await buildMMB(scene, layout, mmbInfo, (v) => setLoad(0.35 + v * 0.6), camera);
@@ -155,6 +160,8 @@ function frame() {
   const t = timer.getElapsed();
   rig.update(dt);
   for (const u of updaters) u.update?.(t);
+  show?.update(dt);
+  desk?.frame(camera);
   fireworks?.update(t, camera);
   crowdLOD(camera);
   if (lightPool && !LIGHTS_FULL) lightPool.update(camera);
@@ -175,7 +182,7 @@ build().then(async () => {
   lightPool = createLightPool(scene);
   try { await lightPool.prepare(renderer, camera, composer.renderTarget1); } catch (e) { console.warn('precompile', e); }
   // dôležité pre testy/screenshoty
-  window.__festival = { scene, camera, rig, renderer, composer, bloom, lightPool };
+  window.__festival = { scene, camera, rig, renderer, composer, bloom, lightPool, show, desk };
   renderer.setAnimationLoop(frame);
   // dva snímky scény, potom úvodné odhalenie z loga (js/reveal.js)
   requestAnimationFrame(() => requestAnimationFrame(() => {

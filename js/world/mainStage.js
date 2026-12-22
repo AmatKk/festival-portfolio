@@ -139,6 +139,7 @@ export async function buildMainStage(scene) {
   g.scale.setScalar(K);
   g.position.set(0, 0, -Z0);
   const R = rng(5);
+  const lampDots = [], trussDots = []; // čočky beamov a lampy rampy – samostatne, farbu im mení pult (lightshow.js)
   const dots = []; // svetielka vo svete (mimo škálovanej skupiny)
   const toWorld = (x, y, z) => [x * K, y * K, -Z0 - z * K];
 
@@ -209,7 +210,7 @@ export async function buildMainStage(scene) {
   for (let k = 0; k < 22; k++) {
     const x = -47 + k * 94 / 21;
     g.add(box(0.8, 0.9, 0.7, black, x, TRUSS_Y - 0.9, 50));
-    dots.push({ p: toWorld(x, TRUSS_Y - 1.2, 49.6), c: k % 3 ? '#ffffff' : '#9fc6ff', k: 3.2 });
+    trussDots.push({ p: toWorld(x, TRUSS_Y - 1.2, 49.6), c: k % 3 ? '#ffffff' : '#9fc6ff', k: 3.2 });
   }
 
   // KRYŠTÁLY (zo súradníc fotky) – zatiaľ vypnuté (Maťo 2026-12-14): príde normálne postavený stage z Depence
@@ -270,7 +271,7 @@ export async function buildMainStage(scene) {
   for (const x of [-45, 45]) g.add(box(0.7, BEAM_Y, 0.7, steel, x, BEAM_Y / 2, 58)); // nohy lišty až na zem
   for (let k = 0; k < 8; k++) {
     const x = -42 + k * 84 / 7;
-    dots.push({ p: toWorld(x, BEAM_Y + 0.6, 58), c: '#ffffff', k: 2.6 });
+    lampDots.push({ p: toWorld(x, BEAM_Y + 0.6, 58), c: '#ffffff', k: 2.6 });
     const beam = new THREE.Mesh(beamGeo, beamMat(beamCols[k % 4], CONFIG.beamOpacity));
     beam.position.set(x, BEAM_Y + 0.4, -58);
     beam.scale.set(1.4, 90, 1.4);
@@ -316,17 +317,20 @@ export async function buildMainStage(scene) {
 
   scene.add(g);
   scene.add(glowPoints(dots, 0.75));
+  const lamps = glowPoints([...lampDots, ...trussDots], 0.75); // 8 čočiek beamov + 22 lámp
+  scene.add(lamps);
 
   // farebné svetlo zo stageu na dav (mimo skupiny, v metroch sveta)
+  const wash = [];
   [P.acc, P.glow, P.acc].forEach((col, i) => {
     const s = new THREE.SpotLight(col, 0.28e5, 280, 0.55, 0.8, 2);
     s.position.set((i - 1) * 60, 55, -CONFIG.mainStageFrontY - 10);
     s.target.position.set((i - 1) * 80, 0, -CONFIG.mainStageFrontY + 150);
-    scene.add(s, s.target);
+    scene.add(s, s.target); wash.push(s);
   });
 
   return {
-    group: g, wallPanels,
+    group: g, wallPanels, fixtures, lamps, wash: [...wash, runLight, instLight],
     update(t) {
       time.value = t;
       for (const b of fixtures) {

@@ -778,3 +778,118 @@ body[data-gal="1"] :is(.nav, .arrow, .project, .lang, .up-btn, .corner-logo, .ma
    PLASTIKA – škrabance, zrno a fľaky na tmavých plochách (assets/tex, generuje _build/tex/make_grunge.py)
    ========================================================================================= */
 :root { --grunge: url("../assets/tex/scratch.webp") 0 0 / 900px repeat, url("../assets/tex/grain.webp") 0 0 / 128px repeat, url("../assets/tex/blotch.webp") 0 0 / 1400px repeat; }
+
+/* =========================================================================================
+   SVETELNÝ PULT („Mini game“ na hlavnom stagei, js/desk.js)
+   ========================================================================================= */
+.dk-open { position: fixed; top: calc(14px + var(--navh) + 10px); left: 50%; z-index: 7; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px 0 12px;
+  border-radius: 12px; border: 1px solid var(--acc); background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 0 22px rgba(255, 138, 60, .18);
+  color: var(--ink); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transform: translate(-50%, -6px); opacity: 0; visibility: hidden;
+  transition: opacity .3s var(--ease-out), transform .3s var(--ease-out), visibility 0s .3s, background-color .2s, box-shadow .25s; }
+.dk-open svg { width: 20px; height: 20px; color: var(--mute); }
+.dk-open .cap { stroke: var(--acc); stroke-width: 2.4; }
+body[data-mode="stop"][data-at="home"]:not([data-desk="1"]):not(.revealing) .dk-open { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+.dk-open:active { transform: translate(-50%, 0) scale(.97) !important; }
+.dk-open:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .dk-open:hover { background: rgba(255, 138, 60, .14); box-shadow: 0 0 30px rgba(255, 138, 60, .35); } }
+body[data-desk="1"] :is(.nav, .up-btn, .lang, .map-btn) { --glass: rgba(12, 12, 18, .74); }
+body[data-desk="1"] :is(.arrow, .zoom-hint) { opacity: 0; pointer-events: none; visibility: hidden; animation: none; }
+
+.desk { --kh: 38px; position: fixed; left: 50%; bottom: 0; z-index: 8; width: min(1220px, 100vw - 24px); padding: 0 16px 14px; outline: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  border-radius: 18px 18px 0 0; background: var(--grunge), linear-gradient(#24252c, #15161b 30%, #101116); border: 1px solid #3a3b44; border-bottom: 0;
+  box-shadow: 0 -24px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .13);
+  /* zavretý pult ostáva nakreslený pod okrajom okna (inert) – inak sa prvé vysunutie zasekne na ~1 s */
+  transform: translate(-50%, calc(100% + 110px)); will-change: transform; transition: transform .38s cubic-bezier(.4, 0, 1, 1); }
+.desk.on { transform: translate(-50%, 0); transition: transform .62s cubic-bezier(.32, .72, 0, 1); }
+.dk-head { display: flex; align-items: center; gap: 18px; height: 42px; }
+.dk-head > b { font: 700 14px/1 var(--head); text-transform: uppercase; letter-spacing: .04em; }
+.dk-head p { margin: 0; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-head .dk-short { margin-left: auto; font-size: 12px; color: var(--mute); }
+.dk-x { display: grid; place-items: center; flex: none; width: 40px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--acc); cursor: pointer; }
+.dk-x svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.desk :is(button, [role="slider"]):focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.dk-tabs { display: none; }
+
+/* displeje */
+.dk-screens { display: grid; grid-template-columns: 1.15fr .95fr .9fr 1.35fr 1.35fr; gap: 8px; }
+.dk-scr { min-width: 0; padding: 8px; border-radius: 8px; background: #050609; box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #34353e, inset 0 0 24px rgba(110, 170, 255, .05); }
+.dk-scr h3 { display: flex; justify-content: space-between; margin: 0 2px 7px; font-size: 12px; line-height: 1; font-weight: 600; color: var(--mute); }
+.dk-scr h3 em { font-style: normal; color: var(--acc); }
+.dk-grid { display: grid; gap: 4px; }
+.dk-grid.c2 { grid-template-columns: 1fr 1fr; }
+.dk-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dk-tile { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; height: var(--kh); padding: 0 8px; border: 1px solid #24262e; border-radius: 5px; background: #121319; color: #cfccd4; font-size: 12px; line-height: 1.1; text-align: left; cursor: pointer; transition: background-color .12s, border-color .12s, color .12s; }
+.dk-tile span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-tile svg { width: 100%; height: 26px; stroke-width: 1.6; }
+.r2 .dk-tile { flex-direction: column; justify-content: center; gap: 2px; height: calc(var(--kh) * 1.5 + 2px); padding: 4px 2px; text-align: center; }
+.r2 .dk-tile span { max-width: 100%; }
+.dk-tile[aria-pressed="true"] { background: #3a2010; border-color: var(--acc); color: #fff; }
+.dk-tile[aria-pressed="true"] svg { color: var(--acc); }
+.dk-tile:active { background: #2a2c36; }
+.dk-sw { padding: 4px; }
+.dk-sw i { width: 100%; height: 100%; border-radius: 3px; }
+.dk-sw[aria-pressed="true"] { background: #fff; border-color: #fff; }
+.dk-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.dk-strip3 { display: grid; flex: none; width: 8px; height: 26px; border-radius: 2px; overflow: hidden; }
+@media (hover: hover) and (pointer: fine) { .dk-tile:hover { border-color: #5a5c68; } .dk-tile[aria-pressed="true"]:hover { border-color: var(--acc); } .dk-x:hover { background: rgba(255, 138, 60, .16); } }
+
+/* spodná časť: fadre, enkodéry, klávesy */
+.dk-deck { display: grid; grid-template-columns: 1.35fr 1fr 1.05fr; gap: 22px; margin-top: 12px; }
+.dk-faders { display: grid; grid-template-columns: repeat(5, 1fr) 1.15fr; gap: 6px; }
+.dk-strip { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; min-width: 0; text-align: center; }
+.dk-strip b, .dk-enc b { font-size: 12px; line-height: 1; font-weight: 500; color: var(--mute); white-space: nowrap; }
+.dk-strip[data-strip="master"] { --c: #f2efe8; margin-left: 6px; }
+.dk-strip[data-strip="master"] b { color: var(--ink); }
+.dk-well { position: relative; height: 104px; border-radius: 6px; background: linear-gradient(90deg, #0b0c10, #15161c 50%, #0b0c10); box-shadow: inset 0 1px 5px #000, 0 1px 0 rgba(255, 255, 255, .07); }
+.dk-lvl { position: absolute; right: 5px; top: 7px; bottom: 7px; width: 4px; border-radius: 2px; background: var(--c); transform: scaleY(0); transform-origin: bottom; }
+.dk-fader { --v: 0; position: absolute; inset: 13px 0; touch-action: none; cursor: ns-resize; border-radius: 4px; }
+.dk-fader::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 2px; background: #000; box-shadow: 0 0 0 1px #2c2d35; }
+.dk-cap { position: absolute; left: 50%; top: calc((1 - var(--v)) * 100%); width: 30px; height: 24px; margin: -12px 0 0 -15px; border-radius: 4px; transition: top .4s var(--ease-out);
+  background: linear-gradient(#6b6d79, #43444e 42%, #f2efe8 42%, #f2efe8 56%, #2b2c34 56%, #3c3d47); box-shadow: 0 4px 8px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.drag .dk-cap { transition: none; }
+.dk-key { min-width: 0; min-height: 34px; padding: 0 6px; border: 1px solid #0a0a0d; border-radius: 6px; background: linear-gradient(#3b3d47, #292a32); box-shadow: 0 2px 0 #08080a, inset 0 1px 0 rgba(255, 255, 255, .13); color: var(--ink); font-size: 13px; cursor: pointer; touch-action: none; transition: transform .06s, box-shadow .06s; }
+.dk-key:active, .dk-key.down { transform: translateY(2px); box-shadow: 0 0 0 #08080a, inset 0 1px 3px rgba(0, 0, 0, .5); }
+.dk-bump { width: 100%; font-variant-numeric: tabular-nums; }
+.dk-bump.down { background: var(--c); color: #08080a; }
+.dk-encs { display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; gap: 6px; }
+.dk-enc { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.dk-enc output { font-size: 12px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dk-knob { --v: .5; position: relative; width: 58px; height: 58px; border-radius: 50%; touch-action: none; cursor: grab;
+  background: conic-gradient(from 225deg, var(--acc) calc(var(--v) * 270deg), #07080b 0 270deg, transparent 0); }
+.dk-knob::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 50% 25%, #5a5c68, #2b2c34 65%); box-shadow: 0 4px 9px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.dk-knob i { position: absolute; inset: 5px; transform: rotate(calc(-135deg + var(--v) * 270deg)); }
+.dk-knob i::after { content: ""; position: absolute; left: 50%; top: 5px; width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.dk-knob.drag { cursor: grabbing; }
+.dk-keys { display: grid; grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
+.dk-go { grid-row: span 2; display: grid; align-content: center; gap: 7px; background: linear-gradient(#ff9d58, #f07a2a); color: #160b03; }
+.dk-go b { font: 700 27px/1 var(--head); }
+.dk-go small { font-size: 13px; line-height: 1.1; }
+.dk-key[aria-pressed="true"] { background: #ff3b30; color: #170302; }
+.dk-key[data-hold="blind"].down { background: #ffe2b8; color: #160b03; }
+.desk.on.fresh .dk-go { animation: dk-call 1.6s ease-in-out infinite; }
+@keyframes dk-call { 50% { box-shadow: 0 2px 0 #08080a, 0 0 0 4px rgba(255, 138, 60, .4), inset 0 1px 0 rgba(255, 255, 255, .3); } }
+
+@media (max-width: 1060px) { .dk-short { display: none; } .dk-x { margin-left: auto; } }
+@media (max-height: 780px) and (min-width: 961px) { .desk { --kh: 31px; padding-bottom: 10px; } .dk-head { height: 34px; } .dk-well { height: 76px; } .dk-knob { width: 48px; height: 48px; } .dk-enc { gap: 7px; } .dk-tile svg { height: 20px; } .dk-deck { margin-top: 9px; } }
+/* tablet a mobil: vždy jeden displej, prepínajú ho záložky */
+@media (max-width: 960px) {
+  .desk { width: 100vw; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; border-inline: 0; --kh: 40px; }
+  .dk-head { gap: 12px; height: 40px; } .dk-head p { font-size: 12px; }
+  .dk-tabs { display: grid; grid-template-columns: repeat(6, auto); gap: 2px; margin-bottom: 6px; }
+  .dk-tabs button { min-width: 0; height: 36px; padding: 0 2px; border: 0; border-radius: 6px; background: none; color: var(--mute); font-size: 12px; cursor: pointer; }
+  .dk-tabs button[aria-pressed="true"] { background: #050609; color: var(--acc); }
+  .dk-screens { display: block; height: 144px; }
+  .dk-scr { display: none; height: 100%; } .dk-scr h3 { display: none; }
+  .dk-grid.c2 { grid-template-columns: repeat(3, 1fr); } .dk-grid.c4:not(.r2) { grid-template-columns: repeat(6, 1fr); }
+  .dk-grid.c2, .dk-grid.c4 { height: 100%; } .desk .dk-tile { height: auto; min-height: 0; }
+  .dk-deck { position: relative; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .dk-well { height: 92px; }
+  .dk-encs { display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); height: 144px; border-radius: 8px; background: #050609; box-shadow: 0 0 0 1px #34353e; }
+  .dk-keys { grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: 40px 40px; gap: 6px; }
+  .desk[data-tab="looks"] [data-pane="looks"], .desk[data-tab="groups"] [data-pane="groups"], .desk[data-tab="color"] [data-pane="color"], .desk[data-tab="pos"] [data-pane="pos"], .desk[data-tab="fx"] [data-pane="fx"] { display: block; }
+  .desk[data-tab="enc"] [data-pane="enc"] { display: grid; }
+}
+@media (max-width: 820px) { .dk-open { top: calc(66px + var(--navh) + 10px); height: 44px; } }
+@media (max-width: 960px) and (max-height: 500px) { .dk-deck { grid-template-columns: 1.3fr 1fr; } .dk-well { height: 40px; } .dk-screens, .dk-encs { height: 96px; } .dk-head { display: none; } }
+@media (prefers-reduced-motion: reduce) { .desk, .desk.on, .dk-open, .dk-cap { transition-duration: .01s; } }
+@media (max-width: 960px) { .dk-head > b { white-space: nowrap; } .dk-head p { white-space: normal; line-height: 1.2; } }
