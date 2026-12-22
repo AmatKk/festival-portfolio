@@ -119,38 +119,17 @@ async function personHalf(ctx, who, x0, W, H) {
   ctx.fillText(t(CONTENT.school), x0 + pad, H - 56);
 }
 
-// LED DISK stageu Two-Face: v strede my dvaja (rovnaký blok ako stredná LED pôvodného stageu), okolo grafika:
-// vľavo čisté kružnice, vpravo žeravé praskliny. Rozmery v metroch od stredu disku, y hore.
-// Kusy pravej polovice (twoFace.js -> pieces) sa lámu okolo bloku ABOUT.
-export const DISC_R = 22;
-export const ABOUT = { w: 17.5, h: 21.9, top: 12.6 }; // jedna polovica: šírka, výška, horný okraj
-let fire = null; // žeravá textúra (počíta sa raz)
-function fireTex() {
-  if (fire) return fire;
-  const W = 300, H = 600, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const cx = cv.getContext('2d'), im = cx.createImageData(W, H);
-  const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const X = x / 52, Y = y / 52, wx = X + 1.6 * noise(X * 0.9 + 7, Y * 0.9), wy = Y + 1.6 * noise(X * 0.9, Y * 0.9 + 19);
-    const r = Math.abs(noise(wx * 1.5, wy * 1.5) - 0.5) * 2, r2 = Math.abs(noise(wx * 3.4 + 40, wy * 3.4) - 0.5) * 2;
-    const v = Math.pow(1 - r, 9) + 0.35 * Math.pow(1 - r2, 12), o = (y * W + x) * 4;
-    im.data[o] = 34 + 235 * Math.min(1, v * 1.1); im.data[o + 1] = 7 + 120 * Math.min(1, v * v * 0.9); im.data[o + 2] = 5 + 30 * v * v * v; im.data[o + 3] = 255;
-  }
-  cx.putImageData(im, 0, 0);
-  return (fire = cv);
-}
+// LED DISK stageu Two-Face: hore my dvaja (rovnaký blok ako stredná LED pôvodného stageu). Canvas je mimo textu PRIEHĽADNÝ,
+// pohyblivú grafiku pod ním (vľavo kružnice, vpravo oheň) počíta shader v twoFace.js -> discGraphics.
+// Rozmery v metroch od stredu disku, y hore. Kusy pravej polovice (twoFace.js -> pieces) sa lámu okolo bloku ABOUT.
+export const DISC_R = 30;
+export const ABOUT = { w: 17.5, h: 21.9, top: 23.2 }; // jedna polovica: šírka, výška, horný okraj
 async function drawDisc(ctx, N) {
   const S = N / (2 * DISC_R), X = (m) => N / 2 + m * S, Y = (m) => N / 2 - m * S;
-  ctx.fillStyle = '#071127'; ctx.fillRect(0, 0, N / 2, N);
-  for (let r = 1.2; r < DISC_R; r += 2.6) { // mäkké svetelné kružnice
-    for (const [w, a] of [[1.5, 0.16], [0.8, 0.3], [0.3, 0.75]]) { ctx.strokeStyle = `rgba(120,165,255,${a})`; ctx.lineWidth = w * S; ctx.beginPath(); ctx.arc(N / 2, N / 2, r * S, Math.PI / 2, Math.PI * 1.5); ctx.stroke(); }
-  }
-  ctx.drawImage(fireTex(), N / 2, 0, N / 2, N);
   for (const [who, s] of [['mato', -1], ['adam', 1]]) {
     ctx.save(); ctx.translate(X(s < 0 ? -ABOUT.w : 0), Y(ABOUT.top)); ctx.scale(ABOUT.w * S / 800, ABOUT.w * S / 800);
     const g = ctx.createLinearGradient(0, 0, 0, 1000);
-    if (s < 0) { g.addColorStop(0, 'rgba(20,48,104,0.93)'); g.addColorStop(1, 'rgba(8,20,50,0.93)'); } else { g.addColorStop(0, 'rgba(112,34,14,0.93)'); g.addColorStop(1, 'rgba(44,11,8,0.94)'); }
+    if (s < 0) { g.addColorStop(0, 'rgba(14,40,96,0.9)'); g.addColorStop(1, 'rgba(6,16,44,0.86)'); } else { g.addColorStop(0, 'rgba(74,18,8,0.92)'); g.addColorStop(1, 'rgba(26,6,5,0.88)'); }
     ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 1000);
     await personHalf(ctx, who, 0, 800, 1000);
     ctx.restore();
@@ -175,7 +154,7 @@ async function draw(kind) {
   const ctx = cv.getContext('2d');
   let w, h;
   if (kind === 'disc') {
-    w = h = 2560; cv.width = w; cv.height = h;
+    w = h = 3072; cv.width = w; cv.height = h;
     await drawDisc(ctx, w);
   } else if (kind === 'center') {
     w = 1600; h = 1000; cv.width = w; cv.height = h;

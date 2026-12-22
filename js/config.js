@@ -10,9 +10,9 @@ export const CONFIG = {
   twoFace: { // rozmery pôvodného stageu (deck 173 m); miesta stĺpov a LED: twoFace.js -> POSTS, LED
     mapY: 404,     // y roviny LED na mape (predok decku je na mainStageFrontY)
     riser: [4.12, 1.35, 1.75], // Adamov deck v tvare V ako druhý stupeň: šírka, výška, hĺbka
-    discY: 27,     // výška stredu disku (polomer LED: led.js -> DISC_R)
-    centre: 1.2,   // socha a DJ pult (nesmú zakryť texty na disku)
-    home: { pos: [0, 14.7, 266], look: [0, 22, 404] }, // hlavný záber
+    discY: 33,     // výška stredu disku (polomer LED: led.js -> DISC_R)
+    centre: 2.2,   // socha a DJ pult (nesmú zakryť texty na disku)
+    home: { pos: [0, 12, 268], look: [0, 28.5, 404] }, // hlavný záber
   },
 
   // hlavný stage: navrhnutý v "lokálnych" metroch a zväčšený týmto faktorom (megalomanský)
