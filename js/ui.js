@@ -25,6 +25,7 @@ export function createUI(rig) {
   const lists = { mato: $('[data-group="mato"]', nav), adam: $('[data-group="adam"]', nav), joint: $('[data-group="joint"]', nav) };
   const arrows = [...document.querySelectorAll('.arrow')];
   let current = null;
+  if (coarse) $('#intro .hint').dataset.i18n = 'orSwipe';
 
   // --- texty (pri zmene jazyka sa prekreslia)
   function renderTexts() {

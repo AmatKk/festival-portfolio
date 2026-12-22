@@ -8,6 +8,7 @@ export const UI = {
   title: { en: 'Valentko x Zvolenský – portfolio', sk: 'Valentko x Zvolenský – portfólio' },
   introTitle: { en: '<span class="h1-name">Valentko <span class="nx">x</span> Zvolenský</span><br><span class="h1-2">portfolio</span>', sk: '<span class="h1-name">Valentko <span class="nx">x</span> Zvolenský</span><br><span class="h1-2">portfólio</span>' },
   enter: { en: 'Enter', sk: 'Vstúpiť' },
+  orSwipe: { en: 'or swipe up', sk: 'alebo potiahni nahor' },
   orScroll: { en: 'or scroll', sk: 'alebo scrolluj' },
   loading: { en: 'loading the festival…', sk: 'načítavam festival…' },
   home: { en: 'Main stage', sk: 'Hlavný stage' },

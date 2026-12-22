@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+// telefón (nie tablet ani notebook s dotykom): menej dát a pamäte, slabší štart (quality.js, mmb.js)
+export const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+
 // deterministický náhodný generátor (rovnaký výsledok pri každom načítaní)
 export function rng(seed = 1) {
   let s = seed >>> 0;

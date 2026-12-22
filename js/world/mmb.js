@@ -4,7 +4,7 @@
 // Svetlo je mäkké a neviditeľné (žiadne svietiace gule): teplé rozptýlené svetlo zhora + slabé pri štíte.
 import * as THREE from 'three';
 import { CONFIG, W } from '../config.js';
-import { rng, uni, ver, loadGLB } from '../util.js';
+import { rng, uni, ver, loadGLB, PHONE } from '../util.js';
 import { makePeople } from './crowd.js';
 
 const deg = THREE.MathUtils.degToRad;
@@ -77,6 +77,16 @@ vec4 mmbProj( sampler2D map, vec2 uv ) {
 
 // Svetlá, projektor a zastávka sú hneď (počet svetiel sa potom nemení = žiadne prekompilovanie); sken (load) a video
 // projekcie sa sťahujú na pozadí. warm = skompiluje shadery skenu skôr, než sa ukáže
+// textúra skenu 4096 px zaberie v grafike 85 MB, 2048 px len 21 MB (Safari na telefóne inak stránku zavrie)
+function shrink(tex, max) {
+  const img = tex.image, k = max / Math.max(img.width, img.height);
+  if (k >= 1) return;
+  const cv = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  img.close?.();
+  tex.image = cv; tex.needsUpdate = true;
+}
+
 export function buildMMB(scene, L, info, camera) {
   // --- obsah projekcie: skutočné rendre mappingu (Rendre/Final: AH, D, TTDMT) ako slučka videa.
   // Video je priamo mapa projektora; umiestnenie na štít (od vrcholu po vrch dverí) a masku robí shader (mmbProj).
@@ -89,7 +99,10 @@ export function buildMMB(scene, L, info, camera) {
   const mp4 = video.canPlayType('video/mp4; codecs="avc1.640028"');
   video.src = ver(mp4 ? 'assets/proj/mmb_mapping.mp4' : 'assets/proj/mmb_mapping.webm');
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
-  const play = () => video.play().catch(() => {});
+  // telefón: video (6 MB) sa sťahuje, až keď sa ide na MMB
+  let wanted = !PHONE;
+  const play = () => { if (wanted) video.play().catch(() => {}); };
+  addEventListener('festival:depart', (e) => { if (e.detail.id === 'mmb' && !wanted) { wanted = true; video.preload = 'auto'; play(); } });
 
   const n = info.facade_normal, f = info.facade_point;
   const nh = new THREE.Vector2(n[0], n[2]).normalize();
@@ -169,7 +182,8 @@ export function buildMMB(scene, L, info, camera) {
   let bound = null;
 
   async function load(warm) {
-    video.preload = 'auto'; play();
+    if (wanted) video.preload = 'auto';
+    play();
     addEventListener('pointerdown', play, { once: true }); // keď prehliadač nedovolí autoplay, odomkne ho prvý klik kdekoľvek
     const gltf = await loadGLB('assets/models/mmb_scan.glb');
     gltf.scene.traverse((o) => {
@@ -177,6 +191,7 @@ export function buildMMB(scene, L, info, camera) {
         o.castShadow = o.receiveShadow = true;
         o.geometry.computeVertexNormals(); // v súbore nie sú; potrebuje ich normalBias tieňa projektora (sken sa svieti plocho)
         const m = o.material;
+        if (PHONE && m.map) shrink(m.map, 2048);
         m.vertexColors = false; // farba je v textúre skenu (denná) -> stmavená na noc
         m.color.setScalar(0.46);
         m.roughness = 0.9; m.metalness = 0;
@@ -274,7 +289,8 @@ export function buildMMB(scene, L, info, camera) {
     return frustum.setFromProjectionMatrix(pv).intersectsSphere(bound);
   };
   let wantPlay = false;
-  addEventListener('pointerdown', () => { if (wantPlay) play(); });
+  // touchend: na iOS je povolením prehrávania až koniec dotyku, nie pointerdown
+  for (const ev of ['pointerdown', 'touchend']) addEventListener(ev, () => { if (wantPlay) play(); });
   return {
     group: outer, projector: proj, facadeMap: [fx, fy], balcony, load,
     update() {

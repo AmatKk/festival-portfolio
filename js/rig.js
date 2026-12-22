@@ -55,6 +55,9 @@ export function neighbors(id) {
 export const baseFov = (aspect, f = C.fov) =>
   Math.min(100, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(deg(f / 2)) * Math.max(1, (16 / 9) / aspect))));
 
+// hlavný stage na výšku: bližšie, konce ramien smú ísť mimo záber (stage by bol inak drobný)
+const homeFov = (aspect) => Math.min(88, baseFov(aspect));
+
 export function createRig(camera, dom) {
   const q = new URLSearchParams(location.search);
   const homePos = V(W(C.home.pos[0], C.home.pos[2], C.home.pos[1]));
@@ -84,6 +87,7 @@ export function createRig(camera, dom) {
     camera.up.copy(up);
     camera.lookAt(look);
     camera.up.set(0, 1, 0);
+    setFov(THREE.MathUtils.lerp(baseFov(camera.aspect), homeFov(camera.aspect), kk));
   }
 
   // --- klikateľné LED (mesh.userData.work = id práce, mesh.userData.stop = 'about')
@@ -125,7 +129,7 @@ export function createRig(camera, dom) {
     return { pos, quat: quatLooking(pos, center), look: center, fov };
   }
   function poseOf(id) {
-    if (id === 'home') return { pos: homePos.clone(), quat: quatLooking(homePos, homeLook), look: homeLook.clone(), fov: baseFov(camera.aspect) };
+    if (id === 'home') return { pos: homePos.clone(), quat: quatLooking(homePos, homeLook), look: homeLook.clone(), fov: homeFov(camera.aspect) };
     if (id === 'top') return { pos: topPos.clone(), quat: topQuat.clone(), look: topLook.clone(), fov: baseFov(camera.aspect), noZoom: true };
     if (custom[id]) {
       const c = custom[id]();

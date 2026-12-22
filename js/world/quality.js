@@ -2,6 +2,7 @@
 // počet ľudí v dave a svetiel (a vypne rozmazané sklo v UI), kým nebeží plynulo. ?q=0…3 = pevný stupeň (test).
 // Nízke rozlíšenie platí len počas pohybu kamery; keď stojí, je obraz ostrý (najslabší stupeň 1:1), aby sa texty na LED dali čítať.
 import { crowdShare } from './crowd.js';
+import { PHONE } from '../util.js';
 
 const LEVELS = [ // res = podiel rozlíšenia pri pohybe, crowd = podiel davu, lite = menej svetiel, UI bez rozmazania, bez ohňostroja
   { res: 1, crowd: 1 }, { res: 0.8, crowd: 0.7 }, { res: 0.65, crowd: 0.45, lite: true }, { res: 0.5, crowd: 0.25, lite: true },
@@ -12,12 +13,12 @@ const LAST = LEVELS.length - 1, SLOW = 24; // ms na snímok (pod ~42 fps sa uber
 function guess() {
   const forced = new URLSearchParams(location.search).get('q');
   if (/^[0-3]$/.test(forced)) return { level: +forced, fixed: true };
-  return { level: navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4 ? 2 : 0, fixed: false };
+  return { level: PHONE || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4 ? 2 : 0, fixed: false };
 }
 
 export function createQuality(renderer, composer) {
   let { level, fixed } = guess(), onLite = null;
-  const base = Math.min(devicePixelRatio, 1.5);
+  const base = Math.min(devicePixelRatio, PHONE ? 2 : 1.5); // malý displej = málo bodov, ostrejší text na LED
   let ratio = 0, wasMoving = false;
   let last = 0, skip = 0, times = [], slow = 0, from = 0; // slow = ms pred ubratím, from = stupeň pred ubratím
   function apply(n) {
