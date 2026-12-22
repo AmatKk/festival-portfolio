@@ -28,11 +28,11 @@ import { buildFireworks } from './world/fireworks.js';
 import { createLightShow } from './world/lightshow.js';
 import { createDesk } from './desk.js';
 import { createLightPool } from './world/lightpool.js';
+import { createQuality } from './world/quality.js';
 import { createGallery } from './gallery.js';
 
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = CONFIG.exposure;
@@ -49,6 +49,7 @@ const B = CONFIG.bloom;
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), B.strength, B.radius, B.threshold);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+const quality = createQuality(renderer, composer); // rozlíšenie, dav a svetlá podľa výkonu stroja
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -121,28 +122,34 @@ async function build() {
   updaters.push(buildFerris(scene, layout));
   // ohňostroj za hlavným stageom (video ~10 MB sa sťahuje až po úvode, nebrzdí načítanie)
   fireworks = buildFireworks(scene);
-  addEventListener('festival:revealed', fireworks.load, { once: true });
+  addEventListener('festival:revealed', () => { if (!quality.lite) fireworks.load(); }, { once: true });
   // svetelný pult (tlačidlo „Mini game“ na hlavnom stagei)
   show = createLightShow(main);
   desk = createDesk(show, { pyro: () => fireworks.play() });
-  setLoad(0.35);
-  try {
-    const mmb = await buildMMB(scene, layout, mmbInfo, (v) => setLoad(0.35 + v * 0.6), camera);
-    updaters.push(mmb);
-    // zastávka MMB: pohľad z balkóna (miesto projektora), širší záber; balkón leží na priamke radu stageov
-    if (mmb.balcony) rig.addStop('mmb', () => ({ pos: mmb.balcony.pos.clone(), look: mmb.balcony.look.clone(), fov: 64, lane: { axis: new THREE.Vector3(1, 0, 0), dist: 45 } }));
-  } catch (e) {
-    console.error('MMB sken sa nenačítal', e);
-  }
-  try {
-    const unity = await buildUnity(scene);
-    updaters.push(unity);
-    // zastávka UNITY: zhora od odrezanej prednej steny nádvoria, pohľad na fontánu
-    rig.addStop('unity', () => ({ pos: unity.stop.pos.clone(), look: unity.stop.look.clone(), fov: 62 }));
-  } catch (e) {
-    console.error('UNITY model sa nenačítal', e);
-  }
+  setLoad(0.8);
+  // nádvoria MMB a UNITY: svetlá a zastávky hneď, veľké modely až na pozadí (loadCourtyards), aby stage nečakal
+  const mmb = buildMMB(scene, layout, mmbInfo, camera), unity = buildUnity(scene);
+  updaters.push(mmb, unity);
+  courtyards.push(['mmb', mmb], ['unity', unity]);
+  // zastávka MMB: pohľad z balkóna (miesto projektora), širší záber; balkón leží na priamke radu stageov
+  rig.addStop('mmb', () => ({ pos: mmb.balcony.pos.clone(), look: mmb.balcony.look.clone(), fov: 64, lane: { axis: new THREE.Vector3(1, 0, 0), dist: 45 } }));
+  // zastávka UNITY: zhora od odrezanej prednej steny nádvoria, pohľad na fontánu
+  rig.addStop('unity', () => ({ pos: unity.stop.pos.clone(), look: unity.stop.look.clone(), fov: 62 }));
   setLoad(1);
+}
+
+const courtyards = []; // [id práce, { load }]
+async function loadCourtyard([id, c]) {
+  try {
+    await c.load((model) => lightPool.prepare(renderer, camera, composer.renderTarget1, model));
+    renderer.shadowMap.needsUpdate = true;
+    setTargets(); // klik na nádvorie z diaľky
+  } catch (e) { console.error(`Model ${id} sa nenačítal`, e); }
+}
+function setTargets() {
+  const leds = [];
+  scene.traverse((o) => { if (o.isMesh && (o.userData.work || o.userData.stop)) leds.push(o); });
+  rig.setTargets(leds);
 }
 
 const rig = createRig(camera, canvas);
@@ -156,7 +163,7 @@ const fogNear = 0.0016, fogFar = 0.0006;
 
 function frame() {
   timer.update();
-  if (window.__pause3d || window.__galFull) { fireworks?.idle(); return; } // stránka projektu / galéria celá zakrýva 3D -> nič nekresliť
+  if (window.__pause3d || window.__galFull) { fireworks?.idle(); quality.pause(); return; } // stránka projektu / galéria celá zakrýva 3D -> nič nekresliť
   const dt = Math.min(timer.getDelta(), 0.1);
   const t = timer.getElapsed();
   rig.update(dt);
@@ -170,25 +177,32 @@ function frame() {
   const k = THREE.MathUtils.smoothstep(camera.position.y, 30, 300);
   scene.fog.density = THREE.MathUtils.lerp(fogNear, fogFar, k);
   composer.render(dt);
+  quality.tick(performance.now());
 }
 
 build().then(async () => {
-  const leds = [];
-  scene.traverse((o) => { if (o.isMesh && (o.userData.work || o.userData.stop)) leds.push(o); });
-  rig.setTargets(leds);
+  setTargets();
   // tieň vrhá len statický sken MMB (projektor) -> shadow mapa sa vykreslí raz, nie každý snímok (obraz rovnaký)
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   // svetlá podľa záberu (js/world/lightpool.js); ?lights=full = pôvodné správanie (porovnanie)
   lightPool = createLightPool(scene);
-  try { await lightPool.prepare(renderer, camera, composer.renderTarget1); } catch (e) { console.warn('precompile', e); }
+  const compile = (model) => lightPool.prepare(renderer, camera, composer.renderTarget1, model);
+  lightPool.setLite(quality.lite);
+  quality.onLite((v) => lightPool.setLite(v, compile));
+  try { await compile(); } catch (e) { console.warn('precompile', e); }
+  // odkaz priamo na nádvorie počká na jeho model, inak sa sťahujú po jednom až za bežiacou scénou
+  const q = new URLSearchParams(location.search), start = q.get('w') ?? q.get('focus');
+  courtyards.sort((a, b) => (b[0] === start) - (a[0] === start));
+  if (courtyards[0][0] === start) await loadCourtyard(courtyards.shift());
   // dôležité pre testy/screenshoty
-  window.__festival = { scene, camera, rig, renderer, composer, bloom, lightPool, show, desk };
+  window.__festival = { scene, camera, rig, renderer, composer, bloom, lightPool, show, desk, quality };
   renderer.setAnimationLoop(frame);
   // dva snímky scény, potom úvodné odhalenie z loga (js/reveal.js)
   requestAnimationFrame(() => requestAnimationFrame(() => {
     window.__ready = true;
     reveal();
+    (async () => { for (const c of courtyards) await loadCourtyard(c); window.__courtyards = true; })();
   }));
 }).catch((e) => {
   console.error(e);

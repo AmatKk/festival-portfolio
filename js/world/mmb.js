@@ -3,9 +3,8 @@
 // Projektor = SpotLight s textúrou. Zastávka MMB = pohľad z balkóna (vracia sa ako `balcony`).
 // Svetlo je mäkké a neviditeľné (žiadne svietiace gule): teplé rozptýlené svetlo zhora + slabé pri štíte.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG, W } from '../config.js';
-import { rng, uni, ver } from '../util.js';
+import { rng, uni, ver, loadGLB } from '../util.js';
 import { makePeople } from './crowd.js';
 
 const deg = THREE.MathUtils.degToRad;
@@ -76,15 +75,12 @@ vec4 mmbProj( sampler2D map, vec2 uv ) {
   } else console.warn('mmb: three.js shader chunk sa zmenil – projekcia bez masky');
 }
 
-export async function buildMMB(scene, L, info, onProgress, camera) {
-  // GitHub Pages posiela GLB gzipnutý: e.total = komprimovaná veľkosť, e.loaded = rozbalené bajty.
-  // Preto delíme väčšou z (total, skutočná veľkosť súboru z mmb_info.json) a orežeme na 0..1.
-  const size = Math.max(info.glb_bytes || 0, 1);
-  const gltf = await new GLTFLoader().loadAsync(ver('assets/models/mmb_scan.glb'), (e) =>
-    onProgress?.(Math.min(1, e.loaded / Math.max(e.total || 0, size))));
+// Svetlá, projektor a zastávka sú hneď (počet svetiel sa potom nemení = žiadne prekompilovanie); sken (load) a video
+// projekcie sa sťahujú na pozadí. warm = skompiluje shadery skenu skôr, než sa ukáže
+export function buildMMB(scene, L, info, camera) {
   // --- obsah projekcie: skutočné rendre mappingu (Rendre/Final: AH, D, TTDMT) ako slučka videa.
   // Video je priamo mapa projektora; umiestnenie na štít (od vrcholu po vrch dverí) a masku robí shader (mmbProj).
-  const video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto' });
+  const video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none' });
   const projTex = new THREE.VideoTexture(video);
   projTex.colorSpace = THREE.SRGBColorSpace;
   projTex.minFilter = THREE.LinearFilter; projTex.generateMipmaps = false;
@@ -92,8 +88,6 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   video.src = ver(mp4 ? 'assets/proj/mmb_mapping.mp4' : 'assets/proj/mmb_mapping.webm');
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
   const play = () => video.play().catch(() => {});
-  play();
-  addEventListener('pointerdown', play, { once: true }); // keď prehliadač nedovolí autoplay, spustí sa po prvom kliku
 
   const n = info.facade_normal, f = info.facade_point;
   const nh = new THREE.Vector2(n[0], n[2]).normalize();
@@ -114,47 +108,14 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   CONFIG.camera.row.eyeH = cp[1] - info.ground_y; // výška balkóna nad nádvorím = výška kamier celého radu
   const inner = new THREE.Group(); inner.position.copy(pivot).negate();
   outer.add(inner);
-  inner.add(gltf.scene);
-
-  let cam = null;
-  gltf.scene.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = o.receiveShadow = true;
-      const m = o.material;
-      m.vertexColors = false; // farba je v textúre skenu (denná) -> stmavená na noc
-      m.color.setScalar(0.46);
-      m.roughness = 0.9; m.metalness = 0;
-      m.side = THREE.DoubleSide;
-      m.needsUpdate = true;
-    }
-    if (o.isCamera) cam = o;
-  });
   scene.add(outer);
   outer.updateMatrixWorld(true);
 
-  // ZADNÉ KRÍDLO PREČ (aj s balkónom a stĺpmi): všetko do 1,4 m pred kamerou sa zo skenu vyreže
-  // (podlaha balkóna končí ~1 m pred kamerou). Kamera tak príde z radu stageov bokom a nič neprechádza stenou.
-  const CUT = 1.4;
-  {
-    const fh = new THREE.Vector2(cf[0], cf[2]).normalize();
-    const inv = new THREE.Matrix4().copy(inner.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(), c3 = new THREE.Vector3();
-    gltf.scene.traverse((o) => {
-      if (!o.isMesh || !o.geometry.index) return;
-      const g = o.geometry, pa = g.attributes.position, idx = g.index, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      const keep = [];
-      for (let t = 0; t < idx.count; t += 3) {
-        a.fromBufferAttribute(pa, idx.getX(t)).applyMatrix4(mw);
-        b.fromBufferAttribute(pa, idx.getX(t + 1)).applyMatrix4(mw);
-        c3.fromBufferAttribute(pa, idx.getX(t + 2)).applyMatrix4(mw);
-        const mx2 = (a.x + b.x + c3.x) / 3 - cp[0], mz2 = (a.z + b.z + c3.z) / 3 - cp[2];
-        if (mx2 * fh.x + mz2 * fh.y >= CUT) keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2));
-      }
-      g.setIndex(keep);
-    });
-  }
-
   // --- projektor
-  const vfov = cam ? cam.fov : 37.8; // vertikálne FOV kamery projektora (obraz 9:16)
+  // kamera projektora (Camera_Main) z mmb_info.json; vfov = vertikálne FOV (obraz 9:16)
+  const vfov = 2 * Math.atan(info.camera_main.sensor_height / 2 / info.camera_main.lens) * 180 / Math.PI;
+  const camPos = inner.localToWorld(new THREE.Vector3(...cp));
+  const camDir = new THREE.Vector3(...cf).transformDirection(inner.matrixWorld), camUp = new THREE.Vector3(...info.camera_main.up).transformDirection(inner.matrixWorld);
   // frustum projektora je o PROJ.down väčší, aby sa obraz zmestil až po vrch dverí; kužeľ pokryje celý štvorec
   const tanF = (1 + PROJ.down) * Math.tan(deg(vfov / 2));
   const cone = Math.min(1.5, Math.atan(tanF * Math.SQRT2));
@@ -167,13 +128,9 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   proj.shadow.camera.near = 1; proj.shadow.camera.far = 45;
   proj.shadow.focus = Math.atan(tanF) / cone;
   // obdĺžnik obrazu (RECT) a maska štítu (POLY) sú hore v shaderi (mmbProj): obraz len na prednej stene štítu
-  if (cam) {
-    const p = cam.getWorldPosition(new THREE.Vector3());
-    const q = cam.getWorldQuaternion(new THREE.Quaternion());
-    proj.position.copy(p);
-    proj.target.position.copy(p).add(new THREE.Vector3(0, 0, -1).applyQuaternion(q).multiplyScalar(30));
-    proj.shadow.camera.up.copy(new THREE.Vector3(0, 1, 0).applyQuaternion(q)); // natočenie (roll) projektora
-  }
+  proj.position.copy(camPos);
+  proj.target.position.copy(camPos).addScaledVector(camDir, 30);
+  proj.shadow.camera.up.copy(camUp); // natočenie (roll) projektora
   scene.add(proj, proj.target);
 
   // --- ľudia na nádvorí
@@ -188,6 +145,7 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   }
   const [fx, fy] = toMap(f[0], f[2]);
   const people = makePeople(pts, 41, [fx, fy]);
+  people.visible = false; // až so skenom
   scene.add(people);
   // mäkké svetlo bez viditeľných zdrojov: rozptýlené teplé zhora (ako odraz mesta a okien), slabé od kapely pri štíte,
   // studené z neba cez otvorenú strechu nádvoria
@@ -203,81 +161,119 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   fill('#c9d4ff', 170, 70, f[0] + nh.x * 9, f[2] + nh.y * 9, 34);
   fill('#ffd9b0', 80, 40, f[0] + nh.x * 14, f[2] + nh.y * 14, 6);
 
-  // VEŽA: nájde sa v skene (najvyššie body) a nasvieti sa zdola teplým architektonickým svetlom, ako v noci v meste
-  const tb = new THREE.Box3(), vtx = new THREE.Vector3(), inv = new THREE.Matrix4().copy(inner.matrixWorld).invert();
-  let top = -Infinity;
-  gltf.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-    for (let i = 0; i < pa.count; i += 3) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); top = Math.max(top, vtx.y); }
-  });
-  gltf.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-    for (let i = 0; i < pa.count; i += 3) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (vtx.y > top - 14) tb.expandByPoint(vtx); }
-  });
-  if (!tb.isEmpty()) {
-    const c = tb.getCenter(new THREE.Vector3()), sz = tb.getSize(new THREE.Vector3());
-    // spodok veže v skene chýba (visela by vo vzduchu): doplní sa omietnutá šachta s pôdorysom veže až po zem
-    let low = Infinity;
-    const shaft = new THREE.Box3();
-    const inFoot = (v, m) => v.x > tb.min.x + sz.x * m && v.x < tb.max.x - sz.x * m && v.z > tb.min.z + sz.z * m && v.z < tb.max.z - sz.z * m;
+  // svetlá veže: zasvietia, keď sa nájde v skene
+  const up = new THREE.SpotLight('#ffcf98', 0, 90, 0.42, 0.6, 2), glow = new THREE.PointLight('#ffd7a8', 0, 26, 2);
+  scene.add(up, up.target, glow);
+  let bound = null;
+
+  async function load(warm) {
+    const gltf = await loadGLB('assets/models/mmb_scan.glb');
     gltf.scene.traverse((o) => {
-      if (!o.isMesh || !o.geometry.index) return;
-      const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      for (let i = 0; i < pa.count; i += 2) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (inFoot(vtx, 0.15)) low = Math.min(low, vtx.y); }
+      if (o.isMesh) {
+        o.castShadow = o.receiveShadow = true;
+        const m = o.material;
+        m.vertexColors = false; // farba je v textúre skenu (denná) -> stmavená na noc
+        m.color.setScalar(0.46);
+        m.roughness = 0.9; m.metalness = 0;
+        m.side = THREE.DoubleSide;
+        m.needsUpdate = true;
+      }
     });
-    if (low > info.ground_y + 3 && low < Infinity) {
+    await warm(gltf.scene);
+    inner.add(gltf.scene);
+    outer.updateMatrixWorld(true);
+
+    // ZADNÉ KRÍDLO PREČ (aj s balkónom a stĺpmi): všetko do 1,4 m pred kamerou sa zo skenu vyreže
+    // (podlaha balkóna končí ~1 m pred kamerou). Kamera tak príde z radu stageov bokom a nič neprechádza stenou.
+    const CUT = 1.4;
+    {
+      const fh = new THREE.Vector2(cf[0], cf[2]).normalize();
+      const inv = new THREE.Matrix4().copy(inner.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(), c3 = new THREE.Vector3();
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry.index) return;
+        const g = o.geometry, pa = g.attributes.position, idx = g.index, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+        const keep = [];
+        for (let t = 0; t < idx.count; t += 3) {
+          a.fromBufferAttribute(pa, idx.getX(t)).applyMatrix4(mw);
+          b.fromBufferAttribute(pa, idx.getX(t + 1)).applyMatrix4(mw);
+          c3.fromBufferAttribute(pa, idx.getX(t + 2)).applyMatrix4(mw);
+          const mx2 = (a.x + b.x + c3.x) / 3 - cp[0], mz2 = (a.z + b.z + c3.z) / 3 - cp[2];
+          if (mx2 * fh.x + mz2 * fh.y >= CUT) keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2));
+        }
+        g.setIndex(keep);
+      });
+    }
+
+    // VEŽA: nájde sa v skene (najvyššie body) a nasvieti sa zdola teplým architektonickým svetlom, ako v noci v meste
+    const tb = new THREE.Box3(), vtx = new THREE.Vector3(), inv = new THREE.Matrix4().copy(inner.matrixWorld).invert();
+    let top = -Infinity;
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < pa.count; i += 3) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); top = Math.max(top, vtx.y); }
+    });
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < pa.count; i += 3) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (vtx.y > top - 14) tb.expandByPoint(vtx); }
+    });
+    if (!tb.isEmpty()) {
+      const c = tb.getCenter(new THREE.Vector3()), sz = tb.getSize(new THREE.Vector3());
+      // spodok veže v skene chýba (visela by vo vzduchu): doplní sa omietnutá šachta s pôdorysom veže až po zem
+      let low = Infinity;
+      const shaft = new THREE.Box3();
+      const inFoot = (v, m) => v.x > tb.min.x + sz.x * m && v.x < tb.max.x - sz.x * m && v.z > tb.min.z + sz.z * m && v.z < tb.max.z - sz.z * m;
       gltf.scene.traverse((o) => {
         if (!o.isMesh || !o.geometry.index) return;
         const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-        for (let i = 0; i < pa.count; i += 2) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (vtx.y > low - 0.5 && vtx.y < low + 4 && inFoot(vtx, -0.1)) shaft.expandByPoint(vtx); }
+        for (let i = 0; i < pa.count; i += 2) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (inFoot(vtx, 0.15)) low = Math.min(low, vtx.y); }
       });
-      if (!shaft.isEmpty()) {
-        // šachta končí tesne POD najnižším bodom skenu veže a je o kus užšia -> nikde nezakryje skutočný model
-        const w = shaft.max.x - shaft.min.x - 1.2, d = shaft.max.z - shaft.min.z - 1.2, h = low - 0.25 - info.ground_y;
-        const plaster = new THREE.MeshStandardMaterial({ color: new THREE.Color('#cdb894').multiplyScalar(0.46), roughness: 0.92, emissive: new THREE.Color('#2a2218') });
-        const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plaster);
-        box.position.set((shaft.min.x + shaft.max.x) / 2, info.ground_y + h / 2, (shaft.min.z + shaft.max.z) / 2);
-        box.castShadow = box.receiveShadow = true;
-        inner.add(box);
+      if (low > info.ground_y + 3 && low < Infinity) {
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh || !o.geometry.index) return;
+          const pa = o.geometry.attributes.position, mw = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+          for (let i = 0; i < pa.count; i += 2) { vtx.fromBufferAttribute(pa, i).applyMatrix4(mw); if (vtx.y > low - 0.5 && vtx.y < low + 4 && inFoot(vtx, -0.1)) shaft.expandByPoint(vtx); }
+        });
+        if (!shaft.isEmpty()) {
+          // šachta končí tesne POD najnižším bodom skenu veže a je o kus užšia -> nikde nezakryje skutočný model
+          const w = shaft.max.x - shaft.min.x - 1.2, d = shaft.max.z - shaft.min.z - 1.2, h = low - 0.25 - info.ground_y;
+          const plaster = new THREE.MeshStandardMaterial({ color: new THREE.Color('#cdb894').multiplyScalar(0.46), roughness: 0.92, emissive: new THREE.Color('#2a2218') });
+          const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plaster);
+          box.position.set((shaft.min.x + shaft.max.x) / 2, info.ground_y + h / 2, (shaft.min.z + shaft.max.z) / 2);
+          box.castShadow = box.receiveShadow = true;
+          inner.add(box);
+        }
       }
+      const towerW = inner.localToWorld(c.clone());
+      const base = inner.localToWorld(new THREE.Vector3(c.x, info.ground_y + 1, c.z).add(new THREE.Vector3(nh.x, 0, nh.y).multiplyScalar(14)));
+      up.position.copy(base); up.target.position.copy(towerW); up.intensity = 2600;
+      glow.intensity = 90;
+      glow.position.copy(inner.localToWorld(c.clone().add(new THREE.Vector3(nh.x * 6, -sz.y * 0.2, nh.y * 6))));
     }
-    const towerW = inner.localToWorld(c.clone());
-    const base = inner.localToWorld(new THREE.Vector3(c.x, info.ground_y + 1, c.z).add(new THREE.Vector3(nh.x, 0, nh.y).multiplyScalar(14)));
-    const up = new THREE.SpotLight('#ffcf98', 2600, 90, 0.42, 0.6, 2);
-    up.position.copy(base); up.target.position.copy(towerW);
-    scene.add(up, up.target);
-    const glow = new THREE.PointLight('#ffd7a8', 90, 26, 2);
-    glow.position.copy(inner.localToWorld(c.clone().add(new THREE.Vector3(nh.x * 6, -sz.y * 0.2, nh.y * 6))));
-    scene.add(glow);
+
+    people.visible = true;
+    bound = new THREE.Box3().setFromObject(outer).getBoundingSphere(new THREE.Sphere());
   }
 
   // pohľad z balkóna: presne miesto projektora (Camera_Main); širší objektív (fov v main.js) ukáže aj boky nádvoria
-  let balcony = null;
-  if (cam) {
-    const p = cam.getWorldPosition(new THREE.Vector3());
-    // presne miesto projektora; pohľad smerom projektora (s jeho sklonom), takže obraz na štíte je v strede záberu
-    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
-    balcony = { pos: p.clone(), look: p.clone().addScaledVector(dir, 20) };
-  }
+  // pohľad smerom projektora (s jeho sklonom), takže obraz na štíte je v strede záberu
+  const balcony = { pos: camPos, look: camPos.clone().addScaledVector(camDir, 20) };
   // Video beží (dekóduje sa a nahráva do GPU) len keď je MMB v zábere a kamera blízko. Mimo záberu stojí – projekcia
   // aj tak nie je vidieť a je to slučka, takže pauza sa nedá postrehnúť (doma to bolo 36 vs 262 fps na RTX).
   const near = new THREE.Vector3();
   outer.getWorldPosition(near);
-  const bound = new THREE.Box3().setFromObject(outer).getBoundingSphere(new THREE.Sphere());
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
   const inView = () => {
     camera.updateMatrixWorld();
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     return frustum.setFromProjectionMatrix(pv).intersectsSphere(bound);
   };
-  let wantPlay = true;
+  let wantPlay = false;
   addEventListener('pointerdown', () => { if (wantPlay) play(); });
   return {
-    group: outer, projector: proj, facadeMap: [fx, fy], balcony,
+    group: outer, projector: proj, facadeMap: [fx, fy], balcony, load,
     update() {
-      if (!camera) return;
+      if (!bound) return; // sken sa ešte sťahuje
       wantPlay = camera.position.distanceTo(near) <= 260 && inView();
       if (!wantPlay) { if (!video.paused) video.pause(); return; }
       if (video.paused) play();

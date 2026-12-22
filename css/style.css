@@ -893,3 +893,7 @@ body[data-desk="1"] :is(.arrow, .zoom-hint) { opacity: 0; pointer-events: none; 
 @media (max-width: 960px) and (max-height: 500px) { .dk-deck { grid-template-columns: 1.3fr 1fr; } .dk-well { height: 40px; } .dk-screens, .dk-encs { height: 96px; } .dk-head { display: none; } }
 @media (prefers-reduced-motion: reduce) { .desk, .desk.on, .dk-open, .dk-cap { transition-duration: .01s; } }
 @media (max-width: 960px) { .dk-head > b { white-space: nowrap; } .dk-head p { white-space: normal; line-height: 1.2; } }
+
+/* slabý stroj (js/world/quality.js): rozmazané sklo nad bežiacim 3D je drahé -> len tmavší podklad */
+body.lite { --glass: rgba(12, 12, 18, .82); }
+body.lite *, body.lite *::before, body.lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

@@ -31,6 +31,7 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
 - **Šípky na susedné práce** sú v sklenenom rámčeku s oranžovým okrajom, nízko nad davom.
 - **Nekonečná stena projektov (`js/world/wall.js`):** krajné LED hlavného stageu ukazujú mriežku dlaždíc so všetkými prácami a fotkami z galérií (podľa „Infinite gallery“). Jedna periodická textúra sa opakuje na GPU a posúva cez `texture.offset`: pomaly sama, za kurzorom pri ťahaní, so zotrvačnosťou. Klik na dlaždicu bez ťahania presunie kameru k tej práci.
 - **UNITY nádvorie (`js/world/unity.js`, `assets/models/unity.glb`):** model nádvoria Mirbachovho paláca stojí v rade spoločných prác na mieste x 40 (`config.js` → `unity`). GLB pripravuje `_build/unity3d/build_unity_glb.py` zo zdrojového modelu: zlúči 622 objektov podľa materiálu na 15, vynechá LED_Strip proxy z MVR a kvantuje (KHR_mesh_quantization), z 20,6 na 10,4 MB. Predná stena je odrezaná (`CUT_Z`), LED vetvy pulzujú od koreňov po konce. Texty a obrázky na stránke projektu sú z technického ridera (bez rozpočtu a grantov). Text projektu môže mať medzititulky `{ h: 1, en, sk }`.
+- **Rýchlosť (`js/world/quality.js`):** pomalý stroj dostane sám nižšie rozlíšenie 3D, redší dav, menej svetiel, UI bez rozmazania a bez automatického ohňostroja. Test: `?q=0` (plná kvalita) až `?q=3` (najslabší stroj). Nádvoria MMB a UNITY sa sťahujú až po otvorení webu (`main.js` → `loadCourtyard`).
 - **About the project / About us** je v strede dole. Na stránke projektu sa šípkou hore vpravo dole vrátiš na 3D.
 - **Detail hlavnej LED (klik na ňu):** ľavým tlačidlom myši (na mobile prstom) sa ťahá po celej stene lediek, kolieskom sa približuje. Vľavo dole je „About us“ s panelom o oboch (fotka, rola, text, skilly z `content.js` → `people`).
 - **Jazyk:** predvolená je angličtina, slovenčina sa zapína lineart vlajkou vpravo hore. Voľba sa pamätá, dá sa zadať aj cez `?lang=sk`. Texty sú v `content.js` ako `{ en, sk }`, texty rozhrania v `js/i18n.js` a `js/ui.js`.
@@ -76,7 +77,7 @@ python -m http.server 8000
 | Rozmiestnenie areálu (stromy, stany, bary, bočné stage, MMB…) | `js/layout.json` |
 | Tvar hlavného stageu | `js/world/mainStage.js` |
 | Bočné stage | `js/world/sideStages.js` |
-| Nádvorie MMB (sken, projektor, kapela) | `js/world/mmb.js` + `assets/models/`, `assets/proj/` (pri výmene `mmb_scan.glb` prepíš `glb_bytes` v `js/mmb_info.json` na novú veľkosť súboru, inak bude zle ukazovať načítavací pás) |
+| Nádvorie MMB (sken, projektor, kapela) | `js/world/mmb.js` + `assets/models/`, `assets/proj/` (nový export modelu najprv zbaľ cez `tools/pack_glb.mjs`) |
 | Okolie (stany, bary, lampy, girlandy…) | `js/world/props.js` |
 | Dav | `js/world/crowd.js` |
 | Obloha, hmla, zem | `js/world/environment.js` |

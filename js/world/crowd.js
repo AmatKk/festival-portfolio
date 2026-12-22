@@ -35,10 +35,18 @@ const geoNear = () => (GEO.near ??= personGeometry());
 const geoFar = () => (GEO.far ??= personGeometryFar());
 
 // dav je rozdelený na štvorce CELL m: štvorce mimo záberu sa nekreslia (frustum culling), vzdialené idú v LOD
-const CELL = 48, LOD_D = 110, LOD_HYST = 6;
+const CELL = 48, LOD_HYST = 6;
+let LOD_D = 110;
 const CHUNKS = [];   // { near, far, center, radius, isFar, group }
 const GROUPS = [];   // { group, all (jeden ďaleký InstancedMesh celého davu), chunks }
 const _v = new THREE.Vector3();
+// slabý stroj (quality.js): len časť ľudí a jednoduchšie postavy bližšie. Poradie v štvorci je náhodné -> dav redne rovnomerne
+let share = 1;
+const thin = (m) => { m.count = Math.ceil(m.instanceMatrix.count * share); };
+export function crowdShare(k) {
+  share = k; LOD_D = k < 1 ? 50 : 110;
+  for (const g of GROUPS) { thin(g.all); for (const c of g.chunks) { thin(c.near); thin(c.far); } }
+}
 export function crowdLOD(camera) {
   const cp = camera.position;
   for (const c of CHUNKS) {
@@ -93,7 +101,7 @@ export function makePeople(points, seed = 7, faceTo = null) {
     cell.m.push(...o.matrix.elements); cell.c.push(c.r, c.g, c.b);
   });
   const group = new THREE.Group();
-  const chunks = [], allM = [], allC = [];
+  const chunks = [];
   for (const cell of cells.values()) {
     const n = cell.c.length / 3;
     const im = new THREE.InstancedBufferAttribute(new Float32Array(cell.m), 16);
@@ -109,10 +117,14 @@ export function makePeople(points, seed = 7, faceTo = null) {
     group.add(near, far);
     const c = { near, far, center: near.boundingSphere.center, radius: near.boundingSphere.radius, isFar: false };
     CHUNKS.push(c); chunks.push(c);
-    for (const v of cell.m) allM.push(v);
-    for (const v of cell.c) allC.push(v);
   }
   // celý dav naraz v ďalekom LOD (1 volanie kreslenia) – keď sú všetky štvorce ďaleko
+  // ľudia zo všetkých štvorcov na striedačku, aby aj časť davu (crowdShare) pokryla celú plochu
+  const allM = [], allC = [], most = Math.max(...chunks.map((q) => q.near.instanceMatrix.count));
+  for (let i = 0; i < most; i++) for (const cell of cells.values()) if (i * 3 < cell.c.length) {
+    for (let j = 0; j < 16; j++) allM.push(cell.m[i * 16 + j]);
+    allC.push(cell.c[i * 3], cell.c[i * 3 + 1], cell.c[i * 3 + 2]);
+  }
   const all = new THREE.InstancedMesh(geoFar(), mat, allC.length / 3);
   all.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(allM), 16);
   all.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(allC), 3);
@@ -120,6 +132,7 @@ export function makePeople(points, seed = 7, faceTo = null) {
   all.visible = false;
   group.add(all);
   GROUPS.push({ group, all, chunks });
+  crowdShare(share);
   return group;
 }
 

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // deterministický náhodný generátor (rovnaký výsledok pri každom načítaní)
 export function rng(seed = 1) {
@@ -60,3 +62,6 @@ export const rgbArr = (a, k = 1) => new THREE.Color().setRGB(a[0] / 255 * k, a[1
 
 // adresa s verziou obsahu (window.__V z tools/stamp_version.py) – prehliadač nevezme starú kópiu z cache
 export const ver = (u) => (window.__V?.[u] ? `${u}?v=${window.__V[u]}` : u);
+
+// modely sú zbalené cez tools/pack_glb.mjs (meshopt)
+export const loadGLB = (u) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(ver(u));

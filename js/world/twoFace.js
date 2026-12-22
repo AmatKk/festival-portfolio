@@ -6,11 +6,10 @@
 // ŽIADNE SVETLO CEZ LED: beamy sú za stenou alebo na vrchu stĺpov a mieria hore; linky idú nad LED alebo za nimi.
 // Prepínač medzi týmto a pôvodným stageom: config.js -> mainStage.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../config.js';
 import { ledMaterial, quad, DISC_R, ABOUT } from './led.js';
-import { rng, uni, glowMat, beamMat, ver } from '../util.js';
+import { rng, uni, glowMat, beamMat, loadGLB } from '../util.js';
 import { glowPoints, radialTexture } from './glow.js';
 
 const TF = CONFIG.twoFace;
@@ -210,7 +209,7 @@ export async function buildTwoFace(scene) {
   const g = new THREE.Group(); g.name = 'mainStage';
   g.position.set(0, 0, -TF.mapY);
   const wpos = (x, y, z) => [x, y, z - TF.mapY];
-  const gltf = await new GLTFLoader().loadAsync(ver('assets/models/two_face.glb'));
+  const gltf = await loadGLB('assets/models/two_face.glb');
   const boxes = []; // pevná konštrukcia: na konci sa zlúči podľa materiálu (málo kreslení)
   const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); boxes.push(m); return m; };
   const std = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness });

@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 
 const SLOTS = { spot: 10, point: 6 };
+// slabý stroj (quality.js): len najsilnejšie svetlá záberu, režim 'full' sa nepoužije
+const LITE = { spot: 5, point: 4 };
 const GROUND = -1.5; // najnižší povrch areálu (rezerva pod terénom)
 // svetlá bez dosahu (distance 0) dostanú dosah, kde už ich príspevok nie je vidieť (I/d² pod týmto prahom);
 // okno three.js (1-(d/D)^4)^2 je pri ich cieli ~1.0, takže osvetlenie scény sa nezmení
@@ -59,15 +61,22 @@ export function createLightPool(scene) {
     m.sphere.center.copy(_p).addScaledVector(dir, c); m.sphere.radius = r * 1.02;
   }
 
-  let mode = null;
+  let mode = null, lite = false;
+  // najsilnejšie svetlá z pohľadu kamery (intenzita / vzdialenosť²)
+  function strongest(want, cam) {
+    const score = (m) => m.light.intensity / (m.sphere.center.distanceToSquared(cam) + 400);
+    const by = [...want].sort((a, b) => score(b) - score(a));
+    return new Set(['spot', 'point'].flatMap((k) => by.filter((m) => m.kind === k).slice(0, LITE[k])));
+  }
   const stats = { mode: null, spot: 0, point: 0 };
   function apply(want) {
     // want: Set relevantných svetiel alebo null = full
     const cnt = { spot: 0, point: 0 };
     if (want) for (const m of managed) if (want.has(m)) cnt[m.kind]++;
+    const slots = lite ? LITE : SLOTS;
     const full = !want || cnt.spot > SLOTS.spot || cnt.point > SLOTS.point;
     for (const m of managed) m.light.visible = full || want.has(m);
-    for (const kind of ['spot', 'point']) dummies[kind].forEach((d, i) => { d.visible = !full && i < SLOTS[kind] - cnt[kind]; });
+    for (const kind of ['spot', 'point']) dummies[kind].forEach((d, i) => { d.visible = !full && i < slots[kind] - cnt[kind]; });
     mode = full ? 'full' : 'pool';
     stats.mode = mode; stats.spot = cnt.spot; stats.point = cnt.point;
   }
@@ -80,26 +89,34 @@ export function createLightPool(scene) {
       frustum.setFromProjectionMatrix(pv);
       const want = new Set();
       for (const m of managed) { updateSphere(m); if (frustum.intersectsSphere(sph.copy(m.sphere))) want.add(m); }
-      apply(want);
+      apply(lite ? strongest(want, camera.position) : want);
+    },
+    // za behu sa najprv na pozadí skompilujú shadery s menším počtom svetiel, až potom sa prepne (bez zaseknutia)
+    async setLite(v, compile) {
+      if (v === lite) return;
+      if (v && compile) { lite = true; const ready = compile(); lite = false; await ready; }
+      lite = v;
     },
     // pri načítaní: skompiluje shadery pre oba režimy, aby prepnutie počas prechodu nezaseklo obraz
     // compileAsync kompiluje len viditeľné objekty -> dočasne sa ukáže všetko (okrem svetiel), aby mali shader pre oba
     // režimy aj objekty, ktoré sa zobrazia neskôr (LOD, Drone view…). Inak by sa kompilovali za behu (8 s zaseknutie).
     // target = render target composeru: scéna sa kreslí do neho (bez tone mappingu), nie na obrazovku – shadery sa líšia
-    async prepare(renderer, camera, target = null) {
-      const hidden = [];
-      scene.traverse((o) => { if (!o.visible && !o.isLight) { hidden.push(o); o.visible = true; } });
+    // root = len časť scény (model, ktorý sa stiahol neskôr a ešte v scéne nie je)
+    async prepare(renderer, camera, target = null, root = scene) {
+      const hidden = [], jobs = [];
+      root.traverse((o) => { if (!o.visible && !o.isLight) { hidden.push(o); o.visible = true; } });
       const prevTarget = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
       try {
+        // zadanie práce je synchrónne (medzi tým sa nekreslí), čaká sa až na hotové shadery
         apply(new Set());          // pool (len prázdne svetlá)
-        await renderer.compileAsync(scene, camera);
-        apply(null);               // full
-        await renderer.compileAsync(scene, camera);
+        jobs.push(renderer.compileAsync(root, camera, scene));
+        if (!lite) { apply(null); jobs.push(renderer.compileAsync(root, camera, scene)); } // full
       } finally {
         hidden.forEach((o) => { o.visible = false; });
         renderer.setRenderTarget(prevTarget);
       }
+      await Promise.all(jobs);
     },
     get mode() { return mode; },
   };
