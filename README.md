@@ -4,7 +4,7 @@ Spoločné portfólio ako nočný 3D festival v prehliadači (three.js, bez buil
 
 - **Úvod:** kolmý pohľad zhora (90°). „Enter“ alebo scroll spustí prelet nad davom na hlavný stage.
 - **Hlavný stage „Kryštál“** je postavený 1:1 podľa referencie `site/img/v3_main_V3.jpg`. Kryštály a hroty sú v `js/world/mainStage.js` zadané v pixeloch fotky a prepočítané cez kameru hlavného záberu (`config.js` → `camera.home`). Hlavná LED je rozdelená: vľavo Martin, vpravo Adam. Klik na ňu ju priblíži („O nás“).
-- **Hlavný stage „Two-Face“ (návrh Adam, `js/world/twoFace.js`)** nahrádza Kryštál. Vľavo čistá strana (Martin), vpravo spálená (Adam). Miesta stĺpov a LED: `twoFace.js` → `POSTS`, `LED`; stred a záber: `config.js` → `twoFace`; obsah disku: `led.js` → `drawDisc`. Späť na Kryštál: `config.js` → `mainStage: 'kristal'`. Model `assets/models/two_face.glb` je export zo StageCraftu.
+- **Hlavný stage „Two-Face“ (návrh Adam, `js/world/twoFace.js`)** nahrádza Kryštál. Vľavo čistá strana (Martin), vpravo spálená (Adam). Pôdorys je V: DJ vzadu v strede, ramená idú k publiku, dav stojí vo V, žiadne mólo. Miesta stĺpov a LED: `twoFace.js` → `POSTS`, `LED`; stred a záber: `config.js` → `twoFace`; obsah disku: `led.js` → `drawDisc`. Späť na Kryštál: `config.js` → `mainStage: 'kristal'`. Model `assets/models/two_face.glb` je export zo StageCraftu.
 - **Rozloženie:** práce stoja v jednom rade s hlavným stageom, aby kamera nelietala po celom areáli.
   - Martinove práce sú naľavo od hlavného stageu (prvé je nádvorie MMB), Adamove napravo.
   - Spoločné práce sú na druhej strane davu a pozerajú sa čelom na hlavný stage a rad prác. Ich poradie v `content.js` je zľava doprava tak, ako ich vidíš z miesta pred nimi. Šípky aj lišta preto idú rovnakým smerom ako kamera.

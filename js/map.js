@@ -198,17 +198,25 @@ export function createMap(rig, camera) {
     const K = CONFIG.mainStageScale, RW = CONFIG.runway;
     const dw = 108 * K, dd = 24 * K, dyc = fy + 19;
     const ledY = Y(dyc) - dd / 2;
-    let mainLights = '';
-    for (let x = -dw / 2 + 4; x <= dw / 2 - 4; x += 5.2) mainLights += dot(x, fy - 0.5, 0.9);
+    let mainLights = '', vDeck = '';
+    const tf = CONFIG.mainStage === 'twoface';
+    if (!tf) for (let x = -dw / 2 + 4; x <= dw / 2 - 4; x += 5.2) mainLights += dot(x, fy - 0.5, 0.9);
     const spike = (x, s) => `<path class="fm3-spk" d="M${f(x - 11 * s)} ${f(ledY + 2)}L${f(x)} ${f(ledY - 48)}L${f(x + 11 * s)} ${f(ledY + 2)}Z"/><path class="fm3-spk2" d="M${f(x)} ${f(ledY - 48)}L${f(x + 11 * s)} ${f(ledY + 2)}L${f(x)} ${f(ledY + 2)}Z"/>`;
     const segs = [-62, -38, -14, 14, 38, 62];
     // Two-Face: disk na polovicu (čistá / spálená), stĺpy vľavo, črepy vpravo
-    const tf = CONFIG.mainStage === 'twoface', arm = [0, 1, 2, 3, 4].map((i) => [36 + i * 11.5, 40 - i * 6.5]);
+    const arm = [0, 1, 2, 3, 4].map((i) => [36 + i * 11.5, 40 - i * 6.5]);
     const twoFace = `
       <path d="M0 ${f(ledY - 60)}a31 31 0 0 0 0 62Z" fill="#2f62b8" stroke="#dfe8ff" stroke-width="2"/>
       <path d="M0 ${f(ledY - 60)}a31 31 0 0 1 0 62Z" fill="#a32a17" stroke="#ff8a4a" stroke-width="2" stroke-dasharray="14 3"/>
       <path d="${arm.map(([x, h]) => `M${f(-x - 3)} ${f(ledY + 4)}v${-h}h6v${h}Z`).join('')}" fill="#e6e3da"/>
       <path d="${arm.map(([x, h]) => `M${f(x - 3.5)} ${f(ledY + 4)}L${f(x + 1.5)} ${f(ledY + 2 - h)}L${f(x + 4)} ${f(ledY + 4)}Z`).join('')}" fill="#d8391c"/>`;
+    if (tf) { // DJ stage v tvare V, bez móla
+      const [kx, , kz] = CONFIG.twoFace.riser, my = CONFIG.twoFace.mapY;
+      const half = [[0, -1.6], [9.5, -1.6], [21, 11.5], [17.8, 15.2], [4.5, 5], [0, 5]].map(([x, z]) => [x * kx, my - z * kz]);
+      const path = (s, dy) => 'M' + half.map(([x, y]) => `${f(s * x)} ${f(+Y(y) + dy)}`).join('L') + 'Z';
+      vDeck = `<path class="fm3-front" d="${path(-1, 7)}${path(1, 7)}"/><path class="fm3-top" d="${path(-1, 0)}"/><path class="fm3-top" d="${path(1, 0)}" style="fill:#7a2418"/>`;
+      for (const s of [-1, 1]) for (let t = 0; t < 1; t += 0.09) mainLights += dot(s * (4.5 + 13.3 * t) * kx, my - (5 + 10.2 * t) * kz, 0.9);
+    }
     const mainStage = `<g class="fm3 fm3-main">
       <ellipse class="fm3-glow" cx="0" cy="${f(ledY - 4)}" rx="120" ry="42"/>
       <path class="fm3-sh" d="M${f(-dw / 2 + 3)} ${f(Y(dyc) - dd / 2 + 4)}h${f(dw)}v${f(dd + 8)}h${f(-dw)}Z"/>
@@ -216,12 +224,12 @@ export function createMap(rig, camera) {
       <path class="fm3-scr main" d="M-62 ${f(ledY - 26)}h124v26h-124Z"/>
       <path class="fm3-seg" d="${segs.slice(1, -1).map((x) => `M${x} ${f(ledY - 26)}V${f(ledY)}`).join('')}"/>
       ${spike(-90, -1)}${spike(90, 1)}`}
-      <path class="fm3-front" d="M${f(-dw / 2)} ${f(Y(dyc) + dd / 2)}h${f(dw)}v7h${f(-dw)}Z"/>
+      ${tf ? vDeck : `<path class="fm3-front" d="M${f(-dw / 2)} ${f(Y(dyc) + dd / 2)}h${f(dw)}v7h${f(-dw)}Z"/>
       <path class="fm3-top" d="M${f(-dw / 2)} ${f(Y(dyc) - dd / 2)}h${f(dw)}v${f(dd)}h${f(-dw)}Z"/>
       <path class="fm3-front" d="M${f(-RW.halfWidth)} ${Y(RW.bstageY)}h${f(RW.halfWidth * 2)}v5h${f(-RW.halfWidth * 2)}Z"/>
       <path class="fm3-top" d="${rect(0, (fy + RW.bstageY) / 2, RW.halfWidth * 2, fy - RW.bstageY)}"/>
       <ellipse class="fm3-front" cx="0" cy="${f(+Y(RW.bstageY) + 4)}" rx="${RW.bstageR + 2}" ry="${RW.bstageR + 1}"/>
-      <ellipse class="fm3-top" cx="0" cy="${Y(RW.bstageY)}" rx="${RW.bstageR + 2}" ry="${RW.bstageR + 1}"/>
+      <ellipse class="fm3-top" cx="0" cy="${Y(RW.bstageY)}" rx="${RW.bstageR + 2}" ry="${RW.bstageR + 1}"/>`}
       <path class="fm3-lights" d="${mainLights}"/>
     </g>`;
     // stage prác: farba LED podľa autora

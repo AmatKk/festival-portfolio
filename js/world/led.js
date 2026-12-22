@@ -171,11 +171,11 @@ async function draw(kind) {
     if (CONFIG.mainStage === 'twoface' && kind === 'skillsR') grad(ctx, w, h, '#6a2010', '#2a0b08'); else grad(ctx, w, h, '#0e1a3c', '#1d3270');
     skills(ctx, kind === 'skillsL' ? 'mato' : 'adam', w, h);
   } else if (kind === 'friezeL' || kind === 'friezeR') { // Two-Face: pás ležiaci nad stenou projektov
-    w = 1200; h = 174; cv.width = w; cv.height = h;
+    w = 1200; h = 200; cv.width = w; cv.height = h;
     const L = kind === 'friezeL', txt = t(CONTENT.people[L ? 'mato' : 'adam'].strip), g = ctx.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, L ? '#2a55a8' : '#d04a1e'); g.addColorStop(1, L ? '#3b74dd' : '#7a1a14'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = P.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    fit(ctx, txt, w - 110, 84); ctx.fillText(txt, w / 2, h / 2 + 4);
+    fit(ctx, txt, w - 190, 84); ctx.fillText(txt, w / 2, h / 2 + 4);
   } else if (kind === 'stripL' || kind === 'stripR') {
     w = 150; h = 960; cv.width = w; cv.height = h;
     const txt = t(CONTENT.people[kind === 'stripL' ? 'mato' : 'adam'].strip);

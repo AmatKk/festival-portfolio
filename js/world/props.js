@@ -2,7 +2,7 @@
 // cirkusové stany, kolotoče, svetelné/delay veže, FOH, svetelné inštalácie, girlandy, malé stage, lampy pri chodníkoch.
 // Uhol "a" v layoute je v rovine obrázka zhora -> rotation.y = -a.
 import * as THREE from 'three';
-import { W } from '../config.js';
+import { CONFIG, W } from '../config.js';
 import { rng, uni, rgbArr, glowMat } from '../util.js';
 import { glowPoints, groundPools } from './glow.js';
 
@@ -223,7 +223,7 @@ export function buildProps(scene, L) {
     for (let i = 1; i < p.pts.length; i++) {
       const [ax, ay] = p.pts[i - 1], [bx, by] = p.pts[i];
       acc += Math.hypot(bx - ax, by - ay);
-      if (acc > 22) { acc = 0; lamps.push([bx + 3.2, by]); }
+      if (acc > 22) { acc = 0; if (!(CONFIG.mainStage === 'twoface' && Math.abs(bx) < 96 && by > CONFIG.mainStageFrontY - 4)) lamps.push([bx + 3.2, by]); } // nie vnútri V
     }
   }
   g.add(inst(pole, std(0x2a2a2e, { metalness: 0.6 }), lamps, (l, o) => { at(o, l[0], l[1]); o.scale.set(0.4, 4.5, 0.4); }));

@@ -8,11 +8,11 @@ export const CONFIG = {
   // HLAVNÝ STAGE: 'twoface' = Adamov Two-Face (js/world/twoFace.js), 'kristal' = pôvodný stage (js/world/mainStage.js)
   mainStage: 'twoface',
   twoFace: { // rozmery pôvodného stageu (deck 173 m); miesta stĺpov a LED: twoFace.js -> POSTS, LED
-    mapY: 404,     // y roviny LED na mape (predok decku je na mainStageFrontY)
-    riser: [4.12, 1.35, 1.75], // Adamov deck v tvare V ako druhý stupeň: šírka, výška, hĺbka
+    mapY: 416,     // y roviny disku na mape (konce ramien V sú na mainStageFrontY)
+    riser: [4.25, 4.2, 2.95], // zväčšenie Adamovho decku v tvare V: šírka, výška, hĺbka
     discY: 33,     // výška stredu disku (polomer LED: led.js -> DISC_R)
     centre: 2.2,   // socha a DJ pult (nesmú zakryť texty na disku)
-    home: { pos: [0, 12, 268], look: [0, 28.5, 404] }, // hlavný záber
+    home: { pos: [0, 36, 264], look: [0, 25, 416] }, // hlavný záber
   },
 
   // hlavný stage: navrhnutý v "lokálnych" metroch a zväčšený týmto faktorom (megalomanský)
@@ -36,7 +36,7 @@ export const CONFIG = {
   crowdDensity: 0.75, // ľudí na m² v aréne a uličke (vyššie = ťažšie pre grafiku)
   crowdMax: 75000,
 
-  // MÓLO a B-stage (metre sveta) – podľa referenčnej fotky v3_main_V3
+  // MÓLO a B-stage pôvodného stageu Kryštál (Two-Face je DJ stage bez móla) – podľa referenčnej fotky v3_main_V3
   runway: { halfWidth: 6.0, bstageY: 318, bstageR: 5.8 },
 
   // STAGE PRE PRÁCE (mapa: x doprava, y k hlavnému stageu). [x, y, rot, farba]; rot = natočenie v radiánoch:
