@@ -116,7 +116,8 @@ Stránka beží na GitHub Pages z vetvy `main` (root). Každý push na `main` sa
 - [ ] Ohňostroj za hlavným stageom (simulácia z Blenderu, Maťo). Scroll už nehýbe kamerou, preto väzbu treba vymyslieť nanovo, napríklad pri príchode na hlavný stage.
 - [ ] Reálne modely stageov a svetiel (Maťo).
 - [ ] Popisy prác, Adamove práce (teraz Project 01–03 s lorem ipsum), info a fotky na hlavnej LED.
-- [ ] Fotka Adama: `TODO(Adam)` v `js/content.js`.
+- [x] Fotka Adama.
+- [ ] Čo ešte chýba od Adama: [TODO_ADAM.md](TODO_ADAM.md).
 - [ ] Doladiť pohľad zhora priamo v 3D.
 
 ## Licencie a kredity
