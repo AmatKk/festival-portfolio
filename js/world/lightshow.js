@@ -96,6 +96,7 @@ export function createLightShow(main) {
   const c = new THREE.Color(), warm = new THREE.Color('#ffd9a8');
 
   function restore() {
+    SH?.ambient?.(1);
     extra.visible = lensPts.visible = blindPts.visible = false;
     for (const f of fx) {
       if (f.auto) { f.mesh.material.uniforms.uColor.value.copy(f.col0); f.mesh.material.uniforms.uOpacity.value = f.op0; }
@@ -121,6 +122,7 @@ export function createLightShow(main) {
       if (k === 0) { restore(); return; }
       const e = k * k * (3 - 2 * k);
       extra.visible = lensPts.visible = true;
+      SH?.ambient?.(1 - e); // vlastné lasery stageu ustúpia pultu
       ph += dt * Math.PI * 2 * S.bpm / 60; hue += dt * S.bpm / 900;
       const near = (r) => 1 - Math.exp(-dt * r);
       master += ((S.blackout ? 0 : S.master) - master) * near(16);
