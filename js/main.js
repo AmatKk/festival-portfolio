@@ -167,6 +167,7 @@ function frame() {
   const dt = Math.min(timer.getDelta(), 0.1);
   const t = timer.getElapsed();
   rig.update(dt);
+  quality.sharpness(['fly', 'travel', 'portal'].includes(rig.state.mode));
   for (const u of updaters) u.update?.(t);
   show?.update(dt);
   desk?.frame(camera);

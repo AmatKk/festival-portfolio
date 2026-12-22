@@ -167,10 +167,13 @@ export function buildMMB(scene, L, info, camera) {
   let bound = null;
 
   async function load(warm) {
+    video.preload = 'auto'; play();
+    addEventListener('pointerdown', play, { once: true }); // keď prehliadač nedovolí autoplay, odomkne ho prvý klik kdekoľvek
     const gltf = await loadGLB('assets/models/mmb_scan.glb');
     gltf.scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = o.receiveShadow = true;
+        o.geometry.computeVertexNormals(); // v súbore nie sú; potrebuje ich normalBias tieňa projektora (sken sa svieti plocho)
         const m = o.material;
         m.vertexColors = false; // farba je v textúre skenu (denná) -> stmavená na noc
         m.color.setScalar(0.46);

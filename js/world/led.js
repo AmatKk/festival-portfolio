@@ -164,7 +164,7 @@ async function draw(kind) {
     ctx.fillRect(30, 96, w - 60, 4);
     const step = (h - 150) / s.items.length;
     ctx.fillStyle = P.ink; ctx.textBaseline = 'middle';
-    s.items.forEach((it, i) => { fit(ctx, it, w - 60, 36, 600); ctx.fillText(it, 30, 130 + i * step + step / 2); });
+    s.items.forEach((it, i) => { fit(ctx, it, w - 50, 46, 600); ctx.fillText(it, 30, 130 + i * step + step / 2); });
   } else if (kind === 'friezeL' || kind === 'friezeR') { // Two-Face: pás ležiaci nad stenou projektov
     w = 1200; h = 200; cv.width = w; cv.height = h;
     const L = kind === 'friezeL', txt = t(CONTENT.people[L ? 'mato' : 'adam'].strip), g = ctx.createLinearGradient(0, 0, w, 0);
