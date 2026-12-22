@@ -40,7 +40,9 @@ export const beamMat = (hex, opacity) => new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * mv;
     }`,
   fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vFade; varying float vEdge;
-    void main(){ gl_FragColor = vec4(uColor * uOpacity * vFade * pow(vEdge, 1.4) * 2.2, 1.0); }`,
+    // clamp: na hrane tenkého lúča vyjdú vFade a vEdge ďaleko mimo 0..1 (aj NaN z pow) a bloom z jedného bodu spraví
+    // biely alebo čierny záblesk cez celú obrazovku (pri lete ponad stage)
+    void main(){ gl_FragColor = vec4(uColor * uOpacity * clamp(vFade, 0.0, 1.0) * pow(clamp(vEdge, 0.0, 1.0), 1.4) * 2.2, 1.0); }`,
   transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
 });
 
@@ -65,6 +67,9 @@ export const rgbArr = (a, k = 1) => new THREE.Color().setRGB(a[0] / 255 * k, a[1
 
 // adresa s verziou obsahu (window.__V z tools/stamp_version.py) – prehliadač nevezme starú kópiu z cache
 export const ver = (u) => (window.__V?.[u] ? `${u}?v=${window.__V[u]}` : u);
+
+// počká, kým kamera doletí (rig.js -> data-mode): ťažká práca na pozadí by let zasekla
+export const calm = async () => { while (['fly', 'travel', 'portal'].includes(document.body.dataset.mode)) await new Promise((r) => setTimeout(r, 100)); };
 
 // modely sú zbalené cez tools/pack_glb.mjs (meshopt)
 // výpadok siete (mobil): skúsi sa ešte dvakrát, inak by nádvorie ostalo prázdne

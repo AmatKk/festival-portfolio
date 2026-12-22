@@ -98,7 +98,6 @@ function planStages(L) {
 
 const updaters = [];
 let fireworks = null, lightPool = null, show = null, desk = null;
-const LIGHTS_FULL = new URLSearchParams(location.search).get('lights') === 'full';
 async function build() {
   // nadpisy na LED sa kreslia do canvasu písmom Goldman – musí byť načítané skôr (najviac 2,5 s, potom náhradné)
   const fonts = Promise.race([
@@ -176,7 +175,7 @@ function frame() {
   desk?.frame(camera);
   fireworks?.update(t, camera);
   crowdLOD(camera);
-  if (lightPool && !LIGHTS_FULL) lightPool.update(camera);
+  if (lightPool) lightPool.update(camera);
   // vysoko nad areálom menej hmly (pohľad zhora musí byť čistý)
   const k = THREE.MathUtils.smoothstep(camera.position.y, 30, 300);
   scene.fog.density = THREE.MathUtils.lerp(fogNear, fogFar, k);
@@ -189,7 +188,7 @@ build().then(async () => {
   // tieň vrhá len statický sken MMB (projektor) -> shadow mapa sa vykreslí raz, nie každý snímok (obraz rovnaký)
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  // svetlá podľa záberu (js/world/lightpool.js); ?lights=full = pôvodné správanie (porovnanie)
+  // svetlá podľa záberu (js/world/lightpool.js)
   lightPool = createLightPool(scene);
   const compile = (model) => lightPool.prepare(renderer, camera, composer.renderTarget1, model);
   lightPool.setLite(quality.lite);

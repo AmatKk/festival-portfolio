@@ -4,7 +4,7 @@
 // Svetlo je mäkké a neviditeľné (žiadne svietiace gule): teplé rozptýlené svetlo zhora + slabé pri štíte.
 import * as THREE from 'three';
 import { CONFIG, W } from '../config.js';
-import { rng, uni, ver, loadGLB, PHONE } from '../util.js';
+import { rng, uni, ver, loadGLB, calm, PHONE } from '../util.js';
 import { makePeople } from './crowd.js';
 
 const deg = THREE.MathUtils.degToRad;
@@ -184,6 +184,7 @@ export function buildMMB(scene, L, info, camera) {
   async function load(warm) {
     if (wanted) video.preload = 'auto'; // prehrávanie spustí update()
     const gltf = await loadGLB('assets/models/mmb_scan.glb');
+    await calm();
     gltf.scene.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = o.receiveShadow = true;
@@ -197,7 +198,7 @@ export function buildMMB(scene, L, info, camera) {
         m.needsUpdate = true;
       }
     });
-    await warm(gltf.scene);
+    outer.visible = false; // ukáže sa až hotové
     inner.add(gltf.scene);
     outer.updateMatrixWorld(true);
 
@@ -269,7 +270,8 @@ export function buildMMB(scene, L, info, camera) {
       glow.position.copy(inner.localToWorld(c.clone().add(new THREE.Vector3(nh.x * 6, -sz.y * 0.2, nh.y * 6))));
     }
 
-    people.visible = true;
+    await warm(outer);
+    outer.visible = people.visible = true;
     bound = new THREE.Box3().setFromObject(outer).getBoundingSphere(new THREE.Sphere());
   }
 

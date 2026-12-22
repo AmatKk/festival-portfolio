@@ -2,14 +2,13 @@
 // three.js počíta v každom pixeli každého osvetleného materiálu VŠETKY svetlá scény (35 spot/point), aj keď svetlo
 // dosiahne len 60 m a kamera sa pozerá inam. Tu má každé svetlo guľu dosahu (distance + kužeľ); svetlo, ktorého guľa
 // nezasahuje do záberu kamery, nemôže rozsvietiť žiadny viditeľný pixel -> vypne sa (obraz je identický).
-// Počet svetiel v shaderi sa nesmie meniť (inak sa prekompilujú shadery = zaseknutie), preto sú dva pevné režimy:
-//   'pool' – SLOTS.spot / SLOTS.point svetiel: zapnuté relevantné + zvyšok doplnia „prázdne“ svetlá s intenzitou 0
-//   'full' – všetky skutočné svetlá (ako predtým), keď je relevantných viac, než pool unesie (napr. Drone view)
-// Shadery pre oba režimy sa skompilujú pri načítaní (prepare). Projektor MMB (tieň + video mapa) svieti stále.
+// Počet svetiel v shaderi sa nesmie meniť (každá zmena = iné shadery = zaseknutie počas letu), preto ich je vždy presne
+// SLOTS: najsilnejšie zo záberu a zvyšok doplnia „prázdne“ svetlá s intenzitou 0. Projektor MMB (tieň + video mapa) svieti stále.
 import * as THREE from 'three';
+import { calm } from '../util.js';
 
 const SLOTS = { spot: 10, point: 6 };
-// slabý stroj (quality.js): len najsilnejšie svetlá záberu, režim 'full' sa nepoužije
+// slabý stroj (quality.js)
 const LITE = { spot: 5, point: 4 };
 const GROUND = -1.5; // najnižší povrch areálu (rezerva pod terénom)
 // svetlá bez dosahu (distance 0) dostanú dosah, kde už ich príspevok nie je vidieť (I/d² pod týmto prahom);
@@ -61,68 +60,57 @@ export function createLightPool(scene) {
     m.sphere.center.copy(_p).addScaledVector(dir, c); m.sphere.radius = r * 1.02;
   }
 
-  let mode = null, lite = false, wantLite = false;
-  // najsilnejšie svetlá z pohľadu kamery (intenzita / vzdialenosť²)
-  function strongest(want, cam) {
+  let lite = false, wantLite = false;
+  const slots = (v) => (v ? LITE : SLOTS);
+  // rozsvieti najsilnejšie svetlá z want (intenzita / vzdialenosť² od kamery) a doplní prázdne do pevného počtu
+  function apply(want, n, cam) {
     const score = (m) => m.light.intensity / (m.sphere.center.distanceToSquared(cam) + 400);
-    const by = [...want].sort((a, b) => score(b) - score(a));
-    return new Set(['spot', 'point'].flatMap((k) => by.filter((m) => m.kind === k).slice(0, LITE[k])));
-  }
-  const stats = { mode: null, spot: 0, point: 0 };
-  function apply(want) {
-    // want: Set relevantných svetiel alebo null = full
-    const cnt = { spot: 0, point: 0 };
-    if (want) for (const m of managed) if (want.has(m)) cnt[m.kind]++;
-    const slots = lite ? LITE : SLOTS;
-    const full = !want || cnt.spot > SLOTS.spot || cnt.point > SLOTS.point;
-    for (const m of managed) m.light.visible = full || want.has(m);
-    for (const kind of ['spot', 'point']) dummies[kind].forEach((d, i) => { d.visible = !full && i < slots[kind] - cnt[kind]; });
-    mode = full ? 'full' : 'pool';
-    stats.mode = mode; stats.spot = cnt.spot; stats.point = cnt.point;
+    for (const m of managed) m.light.visible = false;
+    for (const kind of ['spot', 'point']) {
+      let on = want.filter((m) => m.kind === kind);
+      if (on.length > n[kind]) on = on.sort((a, b) => score(b) - score(a)).slice(0, n[kind]);
+      for (const m of on) m.light.visible = true;
+      dummies[kind].forEach((d, i) => { d.visible = i < n[kind] - on.length; });
+    }
   }
 
   return {
-    stats, managed,
+    managed,
     update(camera) {
       camera.updateMatrixWorld();
       pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(pv);
-      const want = new Set();
-      for (const m of managed) { updateSphere(m); if (frustum.intersectsSphere(sph.copy(m.sphere))) want.add(m); }
-      apply(lite ? strongest(want, camera.position) : want);
+      const want = managed.filter((m) => { updateSphere(m); return frustum.intersectsSphere(sph.copy(m.sphere)); });
+      apply(want, slots(lite), camera.position);
     },
-    // za behu sa najprv na pozadí skompilujú shadery pre nový počet svetiel, až potom sa prepne (bez zaseknutia)
+    // za behu sa najprv pripravia shadery pre nový počet svetiel, až potom sa prepne (bez zaseknutia)
     async setLite(v, compile) {
       if (v === wantLite) return;
       wantLite = v;
-      if (compile) {
-        const was = lite; lite = v; const ready = compile(); lite = was; // zadanie práce je synchrónne
-        try { await ready; } catch (e) { console.warn('precompile', e); }
-        if (wantLite !== v) return; // medzitým sa stupeň zmenil
-      }
-      lite = v;
+      try { await compile?.(); } catch (e) { console.warn('precompile', e); }
+      if (wantLite === v) lite = v; // medzitým sa stupeň mohol zmeniť
     },
-    // pri načítaní: skompiluje shadery pre oba režimy, aby prepnutie počas prechodu nezaseklo obraz
-    // compileAsync kompiluje len viditeľné objekty -> dočasne sa ukáže všetko (okrem svetiel), aby mali shader pre oba
-    // režimy aj objekty, ktoré sa zobrazia neskôr (LOD, Drone view…). Inak by sa kompilovali za behu (8 s zaseknutie).
-    // target = render target composeru: scéna sa kreslí do neho (bez tone mappingu), nie na obrazovku – shadery sa líšia
-    // root = len časť scény (model, ktorý sa stiahol neskôr a ešte v scéne nie je)
-    async prepare(renderer, camera, target = null, root = scene) {
-      const hidden = [], jobs = [];
-      root.traverse((o) => { if (!o.visible && !o.isLight) { hidden.push(o); o.visible = true; } });
-      const prevTarget = renderer.getRenderTarget();
-      renderer.setRenderTarget(target);
-      try {
-        // zadanie práce je synchrónne (medzi tým sa nekreslí), čaká sa až na hotové shadery
-        apply(new Set());          // pool (len prázdne svetlá)
-        jobs.push(renderer.compileAsync(root, camera, scene));
-        if (!lite) { apply(null); jobs.push(renderer.compileAsync(root, camera, scene)); } // full
-      } finally {
-        hidden.forEach((o) => { o.visible = false; });
-        renderer.setRenderTarget(prevTarget);
-      }
-      await Promise.all(jobs);
+    // Pripraví shadery vopred. Samotná kompilácia nestačí: grafika dokončí shader a nahrá textúry až pri prvom kreslení
+    // (inak zaseknutie uprostred letu), preto sa všetko raz nakreslí do maličkého obrázka – aj skryté veci (LOD, Drone view…).
+    // target = render target composeru (rovnaký formát, shadery sa podľa neho líšia); root = časť scény, napr. nový model
+    async prepare(renderer, camera, target, root = scene) {
+      const n = slots(wantLite), small = target.clone(); small.setSize(16, 16);
+      const cam = camera.clone(); cam.layers.set(1); // vrstva 1 = len root a svetlá
+      const all = (fn) => { // synchrónne: medzitým sa nekreslí, takže zmenu nevidno
+        const undo = [], prev = renderer.getRenderTarget();
+        scene.traverse((o) => { if (o.isLight) o.layers.enable(1); });
+        root.traverse((o) => { if (o.isLight) return; undo.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; o.layers.enable(1); });
+        apply([], n, camera.position);
+        renderer.setRenderTarget(small);
+        try { return fn(); } finally {
+          renderer.setRenderTarget(prev);
+          for (const [o, v, f] of undo) { o.visible = v; o.frustumCulled = f; }
+        }
+      };
+      await all(() => renderer.compileAsync(root, cam, scene));
+      await calm();
+      all(() => renderer.render(scene, cam));
+      small.dispose();
     },
-    get mode() { return mode; },
   };
 }

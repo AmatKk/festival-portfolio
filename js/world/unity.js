@@ -4,7 +4,7 @@
 // odrezaná, aby kamera videla dovnútra. LED vetvy pulzujú od koreňov po konce (atribút _tree = strom, úroveň).
 import * as THREE from 'three';
 import { CONFIG, W } from '../config.js';
-import { loadGLB } from '../util.js';
+import { loadGLB, calm } from '../util.js';
 
 const CUT_Z = 5.2;   // m – všetko stavebné bližšie ku kamere (lokálne +z) sa odreže (predná stena s oknami)
 const DIM = 0.45;    // noc: farby modelu stlmené
@@ -36,6 +36,7 @@ export function buildUnity(scene) {
   const uTime = { value: 0 };
   async function load(warm) {
     const model = (await loadGLB('assets/models/unity.glb')).scene;
+    await calm();
     let click = null;
     model.traverse((o) => {
       if (!o.isMesh) return;
@@ -66,8 +67,9 @@ export function buildUnity(scene) {
       if (o.name === 'wall') click = o;
     });
     if (click) click.userData.work = 'unity'; // klik na nádvorie z diaľky -> presun sem
+    model.visible = false; root.add(model); // ukáže sa až hotový
     await warm(model);
-    root.add(model);
+    model.visible = true;
   }
 
   // svetlo: chladná žiara LED stromov nad nádvorím + teplé prisvietenie fasád (noc)
