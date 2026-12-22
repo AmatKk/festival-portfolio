@@ -20,6 +20,8 @@ const FADE_X = [60, 110], FADE_H = [60, 160];
 export function buildFireworks(scene, { scrub = false } = {}) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const video = Object.assign(document.createElement('video'), { muted: true, loop: false, playsInline: true, preload: 'auto' });
+  // náhľad na githacku presmeruje video na inú doménu; bez CORS by ho WebGL odmietlo ako textúru
+  video.crossOrigin = 'anonymous';
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
   const mp4 = video.canPlayType('video/mp4; codecs="avc1.640028"');
   // scrub verzia má každý snímok kľúčový -> plynulé posúvanie scrollom (väčší súbor)
