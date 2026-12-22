@@ -155,9 +155,16 @@ function zones(L) {
   z.push({ type: 'lane', y0: M.lane.y0, y1: M.lane.y1, hw: M.lane.width / 2, wave: M.lane.wave, k: 0.9 });
   for (const s of M.side_stages) { const [fx, fy] = front(s); z.push({ type: 'ell', cx: s.p[0] + fx * 31, cy: s.p[1] + fy * 31, rx: 33.3, ry: 27.5, k: 0.85 }); }
   for (const [sx, sy] of M.small_stages) z.push({ type: 'ell', cx: sx, cy: sy - 14, rx: 19.6, ry: 14.9, k: 0.6 });
+  if (CONFIG.mainStage === 'twoface') z.push({ type: 'v', k: 1 }); // dav aj vnútri V medzi ramenami stageu
   return z;
 }
+// vnútro V stageu Two-Face (mapa): hrana ramien ide z [4.5, 5.0] do [17.8, 15.2] v metroch modelu, 4 m rezerva
+function inV(x, y) {
+  const [kx, , kz] = CONFIG.twoFace.deck, ye = CONFIG.twoFace.discMapY - (5 + (Math.abs(x) / kx - 4.5) * 10.2 / 13.3) * kz;
+  return y > CONFIG.mainStageFrontY - 3 && y < Math.min(ye, CONFIG.twoFace.discMapY - 5 * kz) - 4;
+}
 function inside(zn, x, y) {
+  if (zn.type === 'v') return inV(x, y);
   if (zn.type === 'lane') {
     if (y < zn.y0 || y > zn.y1) return false;
     return Math.abs(x - zn.wave * Math.sin(y / 40)) < zn.hw;
@@ -167,6 +174,7 @@ function inside(zn, x, y) {
   return dx * dx + dy * dy < 1;
 }
 function bbox(zn) {
+  if (zn.type === 'v') return [-78, CONFIG.mainStageFrontY - 3, 78, CONFIG.twoFace.discMapY];
   if (zn.type === 'lane') return [-zn.hw - zn.wave, zn.y0, zn.hw + zn.wave, zn.y1];
   return [zn.cx - zn.rx, zn.cy - zn.ry, zn.cx + zn.rx, zn.half ? zn.cy : zn.cy + zn.ry];
 }
@@ -177,9 +185,10 @@ export const front = (s) => [Math.sin(s.rot), -Math.cos(s.rot)];
 // miesta, kde nikto nestojí (mólo, B-stage, FOH, veže, bočné pódiá)
 function blocked(L, x, y) {
   const M = L.meta, fy = M.main_stage_front_y, RW = CONFIG.runway;
-  if (Math.abs(x) < RW.halfWidth + 1.5 && y > RW.bstageY && y < fy + 1) return true; // mólo
+  const tf = CONFIG.mainStage === 'twoface';
+  if (Math.abs(x) < RW.halfWidth + 1.5 && y > RW.bstageY && y < fy + (tf ? 40 : 1)) return true; // mólo
   if (Math.hypot(x, y - RW.bstageY) < RW.bstageR + 1.5) return true; // B-stage
-  if (y > fy - 3) return true; // fosa pred stageom
+  if (y > fy - 3 && !(tf && inV(x, y))) return true; // fosa pred stageom
   if (Math.abs(x - M.foh[0]) < 13 && Math.abs(y - M.foh[1]) < 7) return true; // FOH
   for (const t of L.delay_towers) if (Math.hypot(x - t.p[0], y - t.p[1]) < 4) return true;
   for (const t of L.light_towers) if (Math.hypot(x - t.p[0], y - t.p[1]) < 2.5) return true;

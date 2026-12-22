@@ -45,6 +45,8 @@ const lin = Object.fromEntries(COLORS.filter((c) => c[1]).map(([n, h]) => [n, ne
 export function createLightShow(main) {
   const extra = new THREE.Group(); extra.name = 'lightshow'; extra.visible = false; main.group.add(extra);
   const geo = main.fixtures[0].geometry;
+  // stage s vlastnými polohami svetiel (twoFace.js -> show), inak pôvodná rampa
+  const SH = main.show, K = SH?.k ?? 1;
   const mk = (x, y, z, r, len) => {
     const m = new THREE.Mesh(geo, beamMat('#ffffff', 0));
     m.position.set(x, y, -z); m.scale.set(r, len, r); extra.add(m); return m;
@@ -57,8 +59,8 @@ export function createLightShow(main) {
   const beams = up8.map((m, i) => ({ mesh: m, auto: true, x: m.position.x, lamp: [main.lamps, i] }));
   const lens = []; // čočky nových beamov
   for (let i = 0; i < 8; i++) {
-    const x = up8[i].position.x + (i < 7 ? 6 : -78); // posledný doplní ľavú stranu
-    beams.push({ mesh: mk(x, up8[0].position.y, 58, 1.4, 90), x, len: lens.length }); lens.push(x);
+    const [x, y, z] = SH ? SH.beams[i] : [up8[i].position.x + (i < 7 ? 6 : -78), up8[0].position.y, 58]; // posledný doplní ľavú stranu
+    beams.push({ mesh: mk(x, y, z, 1.4 * K, 90 * K), x, len: lens.length }); lens.push(SH ? [x, y, z] : [x, 22.6, 58]);
   }
   const put = (grp, list) => {
     list.sort((a, b) => a.x - b.x);
@@ -68,9 +70,10 @@ export function createLightShow(main) {
   put('beams', beams);
   put('sides', low4.map((m) => ({ mesh: m, auto: true, x: m.position.x, side: Math.sign(m.position.x) })));
   // rampa: 22 lámp, z každej krátky lúč nahor
-  put('truss', Array.from({ length: 22 }, (_, i) => { const x = -47 + i * 94 / 21; return { mesh: mk(x, 23.9, 50, 0.7, 34), x, lamp: [main.lamps, 8 + i], k: 1.1 }; }));
+  // Two-Face: lampy sú po hrane disku a svietia od neho von (base = smer od stredu)
+  put('truss', Array.from({ length: 22 }, (_, i) => { const [x, y, z] = SH ? SH.truss[i].p : [-47 + i * 94 / 21, 23.9, 50]; return { mesh: mk(x, y, z, 0.7 * K, 34 * K), x, lamp: [main.lamps, 8 + i], k: 1.1, base: SH?.truss[i].base }; }));
   // lasery: dva zväzky tenkých lúčov zo strechy
-  put('laser', Array.from({ length: 18 }, (_, i) => { const s = i < 9 ? -1 : 1, j = (i % 9) / 4 - 1; return { mesh: mk(s * 21 + j * 0.3, 22.6, 57.4, 0.16, 95), x: s * 21 + j * 0.3, fan: j, k: 7 }; }));
+  put('laser', Array.from({ length: 18 }, (_, i) => { const s = i < 9 ? -1 : 1, j = (i % 9) / 4 - 1; const [x, y, z] = SH ? SH.laser(s, j) : [s * 21 + j * 0.3, 22.6, 57.4]; return { mesh: mk(x, y, z, 0.16 * K, 95 * K), x, fan: j, k: 7 }; }));
   // svetlo na dav, mólo a nástroje (skutočné svetlá scény)
   main.wash.forEach((l, i) => add('wash', { light: l, i, n: main.wash.length, u: i < 3 ? i - 1 : 0, col0: l.color.clone(), int0: l.intensity }));
 
@@ -80,8 +83,8 @@ export function createLightShow(main) {
   main.group.updateMatrixWorld(true);
   // Points žijú v metroch sveta -> do scény (nie do zväčšenej skupiny)
   const scene = main.group.parent;
-  const lensPts = glowPoints(lens.map((x) => ({ p: wpos(x, 22.6, 58), c: '#000' })), 2.4);
-  const blindPts = glowPoints(Array.from({ length: 12 }, (_, i) => ({ p: wpos(-46 + i * 92 / 11, 25.2, 49.4), c: '#000' })), 11);
+  const lensPts = glowPoints(lens.map((p) => ({ p: wpos(...p), c: '#000' })), 2.4);
+  const blindPts = glowPoints(Array.from({ length: 12 }, (_, i) => ({ p: wpos(...(SH ? SH.blind[i] : [-46 + i * 92 / 11, 25.2, 49.4])), c: '#000' })), 11);
   for (const p of [lensPts, blindPts]) { p.visible = false; scene.add(p); }
 
   const S = { master: 1, bpm: 60, size: 0.5, blackout: false, bump: {}, blind: false, look: 0 };
@@ -155,7 +158,9 @@ export function createLightShow(main) {
           lean += q * (a.circle * 0.4 * Math.cos(m * 2 + f.i * 0.4) + a.sweep * 0.8 * Math.sin(m * 1.3 + hash(f.i, 3) * 6.28) + a.wave * 0.12 * Math.sin(m + f.i * 0.5));
           tilt += q * (a.wave * 0.5 * Math.sin(m * 2 + f.i * 0.55) + a.circle * 0.4 * Math.sin(m * 2 + f.i * 0.4) + a.sweep * 0.35 * Math.sin(m * 1.7 + hash(f.i, 7) * 6.28));
           if (f.side) lean = f.side * clamp(f.side * lean, 0.14, 1.2); // rohové beamy len smerom von od LED
-          lean = clamp(lean, -1.25, 1.25); tilt = clamp(tilt, -0.45, 1.2);
+          if (f.base !== undefined) { lean = f.base + clamp(lean, -1, 1) * 0.25; tilt = clamp(tilt * 0.4, -0.3, 0.3); }
+          else lean = clamp(lean, -1.25, 1.25);
+          tilt = clamp(tilt, -0.45, 1.2);
           f.lean += (lean - f.lean) * near(5); f.tilt += (tilt - f.tilt) * near(5);
           const r = f.mesh.rotation, U = f.mesh.material.uniforms, op = BEAM_K * (f.k ?? 1) * out;
           if (f.auto) {

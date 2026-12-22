@@ -255,7 +255,9 @@ export function createDesk(show, { pyro }) {
       const k = show.k;
       if (k > 0) {
         const e = k * k * (3 - 2 * k), w = innerWidth, h = innerHeight;
-        camera.setViewOffset(w, h, 0, h * lift(camera) * e, w, h); shifted = true;
+        // Two-Face je vyšší než pôvodný stage: obraz sa popri zdvihnutí aj oddiali, aby disk ostal celý
+        const z = CONFIG.mainStage === 'twoface' ? 1 + 0.42 * e : 1, T = 1 - el.offsetHeight / h - 0.015;
+        camera.setViewOffset(w, h, -(z - 1) * w / 2, h * (lift(camera) * e - T * (z - 1)), w * z, h * z); shifted = true;
       } else if (shifted) { camera.clearViewOffset(); shifted = false; }
       if (!open) return;
       for (const n of GROUPS) $(`[data-strip="${n}"] .dk-lvl`).style.transform = `scaleY(${show.levels[n].v.toFixed(3)})`;

@@ -16,6 +16,7 @@ import { reveal } from './reveal.js';
 import { refreshLEDs } from './world/led.js';
 import { buildEnvironment } from './world/environment.js';
 import { buildMainStage } from './world/mainStage.js';
+import { buildTwoFace } from './world/twoFace.js';
 import { buildSideStages } from './world/sideStages.js';
 import { buildCrowd, crowdLOD } from './world/crowd.js';
 import { buildProps } from './world/props.js';
@@ -84,7 +85,8 @@ function planStages(L) {
   L.meta.unity = CONFIG.unity.p;
   // okolie (stany, stromy, kamióny…) nesmie stáť v stageoch – uprace sa okolo nich
   const free = [...list.map((s) => [s.p[0], s.p[1], 26]), [CONFIG.mmb.p[0], CONFIG.mmb.p[1] + 8, 34], [CONFIG.unity.p[0], CONFIG.unity.p[1], 22]];
-  const clear = (x, y) => !free.some(([fx, fy, r]) => Math.hypot(x - fx, y - fy) < r);
+  const tf = CONFIG.mainStage === 'twoface'; // Two-Face nemá zadnú stenu: stany a kamióny za ním by bolo vidno
+  const clear = (x, y) => !(tf && Math.abs(x) < 96 && y > 370 && y < 440) && !free.some(([fx, fy, r]) => Math.hypot(x - fx, y - fy) < r);
   for (const [k, arr] of Object.entries(L)) {
     if (k === 'meta' || k === 'paths' || !Array.isArray(arr)) continue;
     L[k] = arr.filter((it) => (it.p ? clear(it.p[0], it.p[1]) : it.a && it.b ? clear(it.a[0], it.a[1]) && clear(it.b[0], it.b[1]) : true));
@@ -106,7 +108,7 @@ async function build() {
   setLoad(0.05);
   buildEnvironment(scene, layout);
   setLoad(0.1);
-  const main = await buildMainStage(scene);
+  const main = await (CONFIG.mainStage === 'twoface' ? buildTwoFace(scene) : buildMainStage(scene));
   updaters.push(main);
   // krajné LED hlavného stageu: nekonečná stena projektov (ťahať, klik = vstup do galérie cez celú obrazovku)
   const wall = await buildWall(main.wallPanels);

@@ -135,7 +135,7 @@ export function createRig(camera, dom) {
     if (!mesh) return null;
     const pose = focusPose(mesh);
     // detail hlavnej LED: ľavým tlačidlom sa dá ťahať po celej stene lediek (skilly, pásy), rozsah v metroch
-    if (id === 'about') pose.pan = { x: 36, y: 6 };
+    if (id === 'about') pose.pan = mesh.userData.pan ?? { x: 36, y: 6 };
     return pose;
   }
 
@@ -429,7 +429,7 @@ export function createRig(camera, dom) {
     const dist = P.pos.distanceTo(P.look) * (1 - Z.max * view.zoom);
     const m = 2 * dist * Math.tan(deg(camera.fov) / 2) / innerHeight; // metre na pixel -> stena ide presne za kurzorom
     view.pxT = clamp(d.px - dx * m, -P.pan.x, P.pan.x);
-    view.pyT = clamp(d.py + dy * m, -P.pan.y * 0.5, P.pan.y);
+    view.pyT = clamp(d.py + dy * m, -(P.pan.down ?? P.pan.y * 0.5), P.pan.y);
     emit('festival:pan', {});
   }
   dom.addEventListener('pointerdown', (e) => {

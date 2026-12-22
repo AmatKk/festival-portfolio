@@ -5,6 +5,18 @@
 // ==========================================================================
 
 export const CONFIG = {
+  // HLAVNÝ STAGE: 'twoface' = Adamov Two-Face (js/world/twoFace.js), 'kristal' = pôvodný stage (js/world/mainStage.js)
+  mainStage: 'twoface',
+  twoFace: {
+    deck: [4.25, 2.93, 2.6], // zväčšenie decku: šírka, výška, hĺbka V (model má 42 m -> 178 m)
+    arm: 4,        // stĺpy a črepy
+    disc: 1.14,    // celý LED disk (obsah sa zväčší s ním)
+    centre: 1.95,  // socha a DJ pult (menšie, aby nezakryli LED)
+    discY: 40.5,    // výška stredu disku (polomer LED: led.js -> DISC_R × disc)
+    discMapY: 411.5, // y disku na mape; predok ramien V je na mainStageFrontY
+    home: { pos: [0, 14.7, 262], look: [0, 34.2, 411] }, // hlavný záber
+  },
+
   // hlavný stage: navrhnutý v "lokálnych" metroch a zväčšený týmto faktorom (megalomanský)
   mainStageScale: 1.6,
   mainStageFrontY: 372, // y hrany decku na mape
@@ -81,6 +93,8 @@ export const CONFIG = {
     },
   },
 };
+
+if (CONFIG.mainStage === 'twoface') CONFIG.camera.home = CONFIG.twoFace.home;
 
 // mapa -> svet
 export const W = (x, y, h = 0) => [x, h, -y];

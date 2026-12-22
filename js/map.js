@@ -202,13 +202,20 @@ export function createMap(rig, camera) {
     for (let x = -dw / 2 + 4; x <= dw / 2 - 4; x += 5.2) mainLights += dot(x, fy - 0.5, 0.9);
     const spike = (x, s) => `<path class="fm3-spk" d="M${f(x - 11 * s)} ${f(ledY + 2)}L${f(x)} ${f(ledY - 48)}L${f(x + 11 * s)} ${f(ledY + 2)}Z"/><path class="fm3-spk2" d="M${f(x)} ${f(ledY - 48)}L${f(x + 11 * s)} ${f(ledY + 2)}L${f(x)} ${f(ledY + 2)}Z"/>`;
     const segs = [-62, -38, -14, 14, 38, 62];
+    // Two-Face: disk na polovicu (čistá / spálená), stĺpy vľavo, črepy vpravo
+    const tf = CONFIG.mainStage === 'twoface', arm = [0, 1, 2, 3, 4].map((i) => [36 + i * 11.5, 40 - i * 6.5]);
+    const twoFace = `
+      <path d="M0 ${f(ledY - 60)}a31 31 0 0 0 0 62Z" fill="#2f62b8" stroke="#dfe8ff" stroke-width="2"/>
+      <path d="M0 ${f(ledY - 60)}a31 31 0 0 1 0 62Z" fill="#a32a17" stroke="#ff8a4a" stroke-width="2" stroke-dasharray="14 3"/>
+      <path d="${arm.map(([x, h]) => `M${f(-x - 3)} ${f(ledY + 4)}v${-h}h6v${h}Z`).join('')}" fill="#e6e3da"/>
+      <path d="${arm.map(([x, h]) => `M${f(x - 3.5)} ${f(ledY + 4)}L${f(x + 1.5)} ${f(ledY + 2 - h)}L${f(x + 4)} ${f(ledY + 4)}Z`).join('')}" fill="#d8391c"/>`;
     const mainStage = `<g class="fm3 fm3-main">
       <ellipse class="fm3-glow" cx="0" cy="${f(ledY - 4)}" rx="120" ry="42"/>
       <path class="fm3-sh" d="M${f(-dw / 2 + 3)} ${f(Y(dyc) - dd / 2 + 4)}h${f(dw)}v${f(dd + 8)}h${f(-dw)}Z"/>
-      <path class="fm3-truss" d="M${f(-70)} ${f(ledY - 31)}H70M-66 ${f(ledY - 31)}V${f(ledY)}M66 ${f(ledY - 31)}V${f(ledY)}"/>
+      ${tf ? twoFace : `<path class="fm3-truss" d="M${f(-70)} ${f(ledY - 31)}H70M-66 ${f(ledY - 31)}V${f(ledY)}M66 ${f(ledY - 31)}V${f(ledY)}"/>
       <path class="fm3-scr main" d="M-62 ${f(ledY - 26)}h124v26h-124Z"/>
       <path class="fm3-seg" d="${segs.slice(1, -1).map((x) => `M${x} ${f(ledY - 26)}V${f(ledY)}`).join('')}"/>
-      ${spike(-90, -1)}${spike(90, 1)}
+      ${spike(-90, -1)}${spike(90, 1)}`}
       <path class="fm3-front" d="M${f(-dw / 2)} ${f(Y(dyc) + dd / 2)}h${f(dw)}v7h${f(-dw)}Z"/>
       <path class="fm3-top" d="M${f(-dw / 2)} ${f(Y(dyc) - dd / 2)}h${f(dw)}v${f(dd)}h${f(-dw)}Z"/>
       <path class="fm3-front" d="M${f(-RW.halfWidth)} ${Y(RW.bstageY)}h${f(RW.halfWidth * 2)}v5h${f(-RW.halfWidth * 2)}Z"/>
