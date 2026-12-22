@@ -792,7 +792,9 @@ body[data-mode="stop"][data-at="home"]:not([data-desk="1"]):not(.revealing) .dk-
 .dk-open:active { transform: translate(-50%, 0) scale(.97) !important; }
 .dk-open:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .dk-open:hover { background: rgba(255, 138, 60, .14); box-shadow: 0 0 30px rgba(255, 138, 60, .35); } }
-body[data-desk="1"] :is(.nav, .up-btn, .lang, .map-btn) { --glass: rgba(12, 12, 18, .74); }
+/* počas hry horná lišta zmizne, aby nezakrývala stage; ostane len „Leave mini game“ v rohu */
+body[data-desk="1"] :is(.nav, .up-btn, .lang, .map-btn) { opacity: 0; visibility: hidden; pointer-events: none; animation: none; }
+body[data-desk="1"] .dk-open { inset: 14px 18px auto auto !important; transform: none !important; opacity: 1; visibility: visible; transition: none; animation: rv-fade .4s var(--ease-out); }
 body[data-desk="1"] :is(.arrow, .zoom-hint) { opacity: 0; pointer-events: none; visibility: hidden; animation: none; }
 
 .desk { --kh: 38px; position: fixed; left: 50%; bottom: 0; z-index: 8; width: min(1220px, 100vw - 24px); padding: 0 16px 14px; outline: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
@@ -805,8 +807,6 @@ body[data-desk="1"] :is(.arrow, .zoom-hint) { opacity: 0; pointer-events: none; 
 .dk-head > b { font: 700 14px/1 var(--head); text-transform: uppercase; letter-spacing: .04em; }
 .dk-head p { margin: 0; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dk-head .dk-short { margin-left: auto; font-size: 12px; color: var(--mute); }
-.dk-x { display: grid; place-items: center; flex: none; width: 40px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--acc); cursor: pointer; }
-.dk-x svg { width: 20px; height: 20px; stroke-width: 1.8; }
 .desk :is(button, [role="slider"]):focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .dk-tabs { display: none; }
 
@@ -831,7 +831,7 @@ body[data-desk="1"] :is(.arrow, .zoom-hint) { opacity: 0; pointer-events: none; 
 .dk-sw[aria-pressed="true"] { background: #fff; border-color: #fff; }
 .dk-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .dk-strip3 { display: grid; flex: none; width: 8px; height: 26px; border-radius: 2px; overflow: hidden; }
-@media (hover: hover) and (pointer: fine) { .dk-tile:hover { border-color: #5a5c68; } .dk-tile[aria-pressed="true"]:hover { border-color: var(--acc); } .dk-x:hover { background: rgba(255, 138, 60, .16); } }
+@media (hover: hover) and (pointer: fine) { .dk-tile:hover { border-color: #5a5c68; } .dk-tile[aria-pressed="true"]:hover { border-color: var(--acc); } }
 
 /* spodná časť: fadre, enkodéry, klávesy */
 .dk-deck { display: grid; grid-template-columns: 1.35fr 1fr 1.05fr; gap: 22px; margin-top: 12px; }
@@ -869,7 +869,7 @@ body[data-desk="1"] :is(.arrow, .zoom-hint) { opacity: 0; pointer-events: none; 
 .desk.on.fresh .dk-go { animation: dk-call 1.6s ease-in-out infinite; }
 @keyframes dk-call { 50% { box-shadow: 0 2px 0 #08080a, 0 0 0 4px rgba(255, 138, 60, .4), inset 0 1px 0 rgba(255, 255, 255, .3); } }
 
-@media (max-width: 1060px) { .dk-short { display: none; } .dk-x { margin-left: auto; } }
+@media (max-width: 1060px) { .dk-short { display: none; } }
 @media (max-height: 780px) and (min-width: 961px) { .desk { --kh: 31px; padding-bottom: 10px; } .dk-head { height: 34px; } .dk-well { height: 76px; } .dk-knob { width: 48px; height: 48px; } .dk-enc { gap: 7px; } .dk-tile svg { height: 20px; } .dk-deck { margin-top: 9px; } }
 /* tablet a mobil: vždy jeden displej, prepínajú ho záložky */
 @media (max-width: 960px) {
@@ -943,3 +943,9 @@ body { overscroll-behavior: none; touch-action: manipulation; } /* žiadne obnov
   .intro .intro-tag { margin-bottom: 14px; }
 }
 @media (max-width: 640px) { .pd-bio { top: calc(66px + var(--navh) + 12px); } }
+/* minihra na telefóne: „Leave mini game“ na výšku v hlavičke pultu, na šírku malé v rohu – nikdy cez stage */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  body[data-desk="1"] .dk-open { inset: auto 10px calc(var(--dkh) - 40px) auto !important; z-index: 9; height: 36px; padding: 0 12px; font-size: 11px; letter-spacing: .08em; }
+  body[data-desk="1"] .dk-open svg, .dk-head p { display: none; }
+}
+@media (max-height: 500px) and (pointer: coarse) { body[data-desk="1"] .dk-open { inset: 8px 10px auto auto !important; } }

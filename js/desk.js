@@ -9,7 +9,7 @@ import { GROUPS, COLORS, POSITIONS, MOVES, PULSES, LOOKS, BPM } from './world/li
 Object.assign(UI, {
   dkOpen: { en: 'Mini game', sk: 'Minihra' },
   dkTitle: { en: 'Light desk', sk: 'Svetelný pult' },
-  dkClose: { en: 'Close the light desk', sk: 'Zavrieť svetelný pult' },
+  dkClose: { en: 'Leave mini game', sk: 'Ukončiť minihru' },
   dkHint: { en: 'You run the lights now. Press GO+ for the next scene.', sk: 'Svetlá sú tvoje. Stlač GO+ a prepni scénu.' },
   dkKeys: { en: 'Space: GO+ · 1–5: flash · B: blackout · F: blinder', sk: 'Medzerník: GO+ · 1–5: flash · B: tma · F: blinder' },
   dkLooks: { en: 'Scenes', sk: 'Scény' }, dkGroups: { en: 'Groups', sk: 'Skupiny' }, dkColor: { en: 'Color', sk: 'Farba' },
@@ -79,11 +79,11 @@ export function createDesk(show, { pyro }) {
   const TABS = [['looks', 'dkLooks'], ['groups', 'dkGroups'], ['color', 'dkColor'], ['pos', 'dkPos'], ['fx', 'dkFx'], ['enc', 'dkEnc']];
 
   function render() {
-    btn.querySelector('span').textContent = t('dkOpen');
+    btn.querySelector('span').textContent = t(open ? 'dkClose' : 'dkOpen');
     el.setAttribute('aria-label', t('dkTitle'));
     el.innerHTML = `
       <header class="dk-head"><b>${t('dkTitle')}</b><p class="dk-hint">${t('dkHint')}</p><p class="dk-short">${t('dkKeys')}</p>
-        <button type="button" class="dk-x" data-act="close" aria-label="${t('dkClose')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        </header>
       <div class="dk-tabs">${TABS.map(([id, k]) => `<button type="button" data-act="tab" data-v="${id}">${t(k)}</button>`).join('')}</div>
       <div class="dk-screens">
         <div class="dk-scr" data-pane="looks"><h3>${t('dkLooks')}</h3><div class="dk-grid c2">${LOOKS.map((l, i) => tile('look', i, t(`l.${l.id}`), `<i class="dk-strip3">${GROUPS.map((n) => `<i style="background:${l[n].dim ? css[l[n].col] : '#1b1c22'}"></i>`).join('')}</i>`)).join('')}</div></div>
@@ -134,7 +134,6 @@ export function createDesk(show, { pyro }) {
   // --- akcie
   let taps = [];
   const ACT = {
-    close: () => toggle(false),
     tab: (v) => { el.dataset.tab = v; },
     look: (v) => { started = true; S.blackout = false; show.applyLook(+v); },
     go: () => ACT.look(S.look + 1),
@@ -222,19 +221,23 @@ export function createDesk(show, { pyro }) {
   document.addEventListener('keyup', (e) => { const id = 'key' + (e.key.length === 1 ? e.key.toLowerCase() : e.key); if (holds.has(id)) setHold(id); });
 
   // --- otvorenie / zatvorenie
+  // telefón: tlačidlo „Leave mini game“ sedí v hlavičke pultu
+  const place = () => document.body.style.setProperty('--dkh', el.offsetHeight + 'px');
+  addEventListener('resize', place);
   function toggle(on) {
     if (on === open) return;
     open = on;
     el.classList.toggle('on', on); el.inert = !on;
     btn.setAttribute('aria-expanded', String(on));
+    btn.querySelector('span').textContent = t(on ? 'dkClose' : 'dkOpen');
     document.body.dataset.desk = on ? '1' : '';
+    place();
     if (!on) { holds.clear(); setHold(0); grab = null; }
     show.setActive(on);
     if (on) { sync(); el.focus({ preventScroll: true }); } else if (document.body.dataset.at === 'home') btn.focus({ preventScroll: true });
   }
-  btn.addEventListener('click', () => toggle(true));
+  btn.addEventListener('click', () => toggle(!open)); // počas hry to isté tlačidlo hru ukončí
   addEventListener('festival:depart', (e) => { if (e.detail.id !== 'home') toggle(false); });
-  document.querySelector('.map-btn')?.addEventListener('click', () => toggle(false));
   onLang(render);
   render();
 
