@@ -798,9 +798,9 @@ body[data-desk="1"] :is(.arrow, .zoom-hint) { opacity: 0; pointer-events: none; 
 .desk { --kh: 38px; position: fixed; left: 50%; bottom: 0; z-index: 8; width: min(1220px, 100vw - 24px); padding: 0 16px 14px; outline: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
   border-radius: 18px 18px 0 0; background: var(--grunge), linear-gradient(#24252c, #15161b 30%, #101116); border: 1px solid #3a3b44; border-bottom: 0;
   box-shadow: 0 -24px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .13);
-  /* zavretý pult ostáva nakreslený pod okrajom okna (inert) – inak sa prvé vysunutie zasekne na ~1 s */
-  transform: translate(-50%, calc(100% + 110px)); will-change: transform; transition: transform .38s cubic-bezier(.4, 0, 1, 1); }
-.desk.on { transform: translate(-50%, 0); transition: transform .62s cubic-bezier(.32, .72, 0, 1); }
+  /* zavretý pult ostáva 1 px v okne s nulovou viditeľnosťou (inert): prehliadač ho má nakreslený vopred, inak sa prvé vysunutie zasekne na ~1 s */
+  transform: translate(-50%, calc(100% - 1px)); opacity: .004; pointer-events: none; will-change: transform, opacity; transition: transform .38s cubic-bezier(.4, 0, 1, 1), opacity 0s .38s; }
+.desk.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; transition: transform .62s cubic-bezier(.32, .72, 0, 1), opacity 0s; }
 .dk-head { display: flex; align-items: center; gap: 18px; height: 42px; }
 .dk-head > b { font: 700 14px/1 var(--head); text-transform: uppercase; letter-spacing: .04em; }
 .dk-head p { margin: 0; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
