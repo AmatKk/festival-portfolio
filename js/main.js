@@ -52,7 +52,7 @@ composer.addPass(new OutputPass());
 const quality = createQuality(renderer, composer); // rozlíšenie, dav a svetlá podľa výkonu stroja
 
 // telefón môže stránke na pozadí zobrať grafiku; po návrate sa načíta nanovo (zastávka je v adrese)
-canvas.addEventListener('webglcontextrestored', () => location.reload());
+canvas.addEventListener('webglcontextrestored', () => location.replace(location.href)); // nie reload(): ten zahodí ?w=
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;

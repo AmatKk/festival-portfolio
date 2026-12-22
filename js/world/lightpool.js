@@ -61,7 +61,7 @@ export function createLightPool(scene) {
     m.sphere.center.copy(_p).addScaledVector(dir, c); m.sphere.radius = r * 1.02;
   }
 
-  let mode = null, lite = false;
+  let mode = null, lite = false, wantLite = false;
   // najsilnejšie svetlá z pohľadu kamery (intenzita / vzdialenosť²)
   function strongest(want, cam) {
     const score = (m) => m.light.intensity / (m.sphere.center.distanceToSquared(cam) + 400);
@@ -91,10 +91,15 @@ export function createLightPool(scene) {
       for (const m of managed) { updateSphere(m); if (frustum.intersectsSphere(sph.copy(m.sphere))) want.add(m); }
       apply(lite ? strongest(want, camera.position) : want);
     },
-    // za behu sa najprv na pozadí skompilujú shadery s menším počtom svetiel, až potom sa prepne (bez zaseknutia)
+    // za behu sa najprv na pozadí skompilujú shadery pre nový počet svetiel, až potom sa prepne (bez zaseknutia)
     async setLite(v, compile) {
-      if (v === lite) return;
-      if (v && compile) { lite = true; const ready = compile(); lite = false; await ready; }
+      if (v === wantLite) return;
+      wantLite = v;
+      if (compile) {
+        const was = lite; lite = v; const ready = compile(); lite = was; // zadanie práce je synchrónne
+        try { await ready; } catch (e) { console.warn('precompile', e); }
+        if (wantLite !== v) return; // medzitým sa stupeň zmenil
+      }
       lite = v;
     },
     // pri načítaní: skompiluje shadery pre oba režimy, aby prepnutie počas prechodu nezaseklo obraz

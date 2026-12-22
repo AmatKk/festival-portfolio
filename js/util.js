@@ -67,4 +67,12 @@ export const rgbArr = (a, k = 1) => new THREE.Color().setRGB(a[0] / 255 * k, a[1
 export const ver = (u) => (window.__V?.[u] ? `${u}?v=${window.__V[u]}` : u);
 
 // modely sú zbalené cez tools/pack_glb.mjs (meshopt)
-export const loadGLB = (u) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(ver(u));
+// výpadok siete (mobil): skúsi sa ešte dvakrát, inak by nádvorie ostalo prázdne
+export async function loadGLB(u) {
+  for (let i = 1; ; i++) {
+    try { return await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(ver(u)); } catch (e) {
+      if (i === 3) throw e;
+      await new Promise((r) => setTimeout(r, i * 2000));
+    }
+  }
+}

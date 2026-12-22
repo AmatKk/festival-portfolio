@@ -167,7 +167,7 @@ export function wallInput(wall, rig, camera, dom, onEnter) {
     ray.setFromCamera(ndc, camera);
     return ray.intersectObjects(meshes, false)[0] ?? null;
   };
-  const active = () => rig.state.mode === 'stop' && rig.state.at !== 'top';
+  const active = () => rig.state.mode === 'stop' && rig.state.at !== 'top' && !document.body.dataset.desk; // počas minihry galéria nie
   let g = null, eat = false;
   addEventListener('pointerdown', (e) => {
     if (e.target !== dom || !active() || (e.pointerType === 'mouse' && e.button !== 0)) return;

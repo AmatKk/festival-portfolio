@@ -285,7 +285,7 @@ body.dragging #scene { cursor: grabbing; }
    ========================================================================================= */
 #scene, .dim { transform-origin: 50% 0; }
 body[data-detail="1"] #scene, body[data-detail="1"] .dim { transform: translateY(var(--hy, 0px)) scale(var(--hs, 1)); clip-path: inset(0 round var(--hr, 0px)); }
-body[data-detail="1"] .arrow, body[data-detail="1"] .zoom-hint, body[data-detail="1"] .tip, body[data-detail="1"] .project { display: none; }
+body[data-detail="1"] .dk-open, body[data-detail="1"] .arrow, body[data-detail="1"] .zoom-hint, body[data-detail="1"] .tip, body[data-detail="1"] .project { display: none; }
 
 .pd { --u: calc(100vw / 1440); --bg: #07070b; --ink-soft: rgba(242, 239, 232, .42); position: fixed; inset: 0; z-index: 6; overflow-y: auto; overflow-x: hidden;
   overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
@@ -906,6 +906,7 @@ body { overscroll-behavior: none; touch-action: manipulation; } /* žiadne obnov
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .nav [data-id] { height: 40px; }
   .pj-more { white-space: nowrap; }
+  .arrow[data-dir="up"] { top: calc(66px + var(--navh) + 10px); }
   body.lite[data-detail="1"] { --glass: rgba(12, 12, 18, .96); } /* text stránky nepresvitá cez lištu */
   .lang { padding: 2px; }
   .lang button { height: 38px; }
@@ -929,7 +930,8 @@ body { overscroll-behavior: none; touch-action: manipulation; } /* žiadne obnov
   .nav .nav-home { margin: 0 4px; padding: 0 12px; font-size: 12px; }
   .arrow, .arrow[data-dir] { padding: 8px; }
   .arrow[data-dir="up"] { top: 64px; }
-  .dk-open { top: auto; bottom: 18px; left: 18px; transform: none !important; }
+  .nav.bump { animation: none; }
+  .dk-open, .dk-open:active { top: auto; bottom: 18px; left: 18px; transform: none !important; }
   .zoom-hint, body[data-at="about"] .zoom-hint { bottom: 72px; }
   body[data-at="about"] .project { bottom: 70px; }
   body[data-at="about"][data-drawer="1"] .project { bottom: 10px; }
@@ -948,4 +950,4 @@ body { overscroll-behavior: none; touch-action: manipulation; } /* žiadne obnov
   body[data-desk="1"] .dk-open { inset: auto 10px calc(var(--dkh) - 40px) auto !important; z-index: 9; height: 36px; padding: 0 12px; font-size: 11px; letter-spacing: .08em; }
   body[data-desk="1"] .dk-open svg, .dk-head p { display: none; }
 }
-@media (max-height: 500px) and (pointer: coarse) { body[data-desk="1"] .dk-open { inset: 8px 10px auto auto !important; } }
+@media (max-height: 500px) and (max-width: 960px), (max-height: 500px) and (pointer: coarse) { body[data-desk="1"] .dk-open { inset: 8px 10px auto auto !important; } }

@@ -190,7 +190,8 @@ export function createDetail(rig, lb) {
     if (e.key !== 'Escape' || !openId || document.getElementById('lightbox')?.hidden === false) return;
     close(true); e.stopImmediatePropagation(); e.preventDefault();
   }, true);
-  window.addEventListener('festival:unfocus', () => close(false));
+  window.addEventListener('festival:depart', () => close(false)); // aj stránka otvorená z galérie na hlavnom stagei
+  document.getElementById('nav').addEventListener('click', (e) => { if (e.target.closest('[data-id]')) close(true); }); // klik na zastávku, kde už stojíš
   addEventListener('resize', () => { if (openId) { fit(); onScroll(); } });
   onLang(() => { if (openId) { const y = scroller.scrollTop; render(openId); pd.classList.add('ready'); scroller.scrollTop = y; } });
   return { open, close, scrollBy, isOpen: () => !!openId };

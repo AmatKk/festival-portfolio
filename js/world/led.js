@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { CONTENT } from '../content.js';
 import { t } from '../i18n.js';
+import { PHONE } from '../util.js';
 
 const FONT = '"Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif';
 const HEAD = '"Goldman", ' + FONT; // nadpisy (tučné) rovnakým písmom ako na stránke
@@ -141,7 +142,7 @@ async function draw(kind) {
   const ctx = cv.getContext('2d');
   let w, h;
   if (kind === 'disc') {
-    w = h = 3072; cv.width = w; cv.height = h;
+    w = h = PHONE ? 2048 : 3072; // telefón: o polovicu menej pamäte cv.width = w; cv.height = h;
     await drawDisc(ctx, w);
   } else if (kind === 'center') {
     w = 1600; h = 1000; cv.width = w; cv.height = h;

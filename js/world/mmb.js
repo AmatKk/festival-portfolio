@@ -182,9 +182,7 @@ export function buildMMB(scene, L, info, camera) {
   let bound = null;
 
   async function load(warm) {
-    if (wanted) video.preload = 'auto';
-    play();
-    addEventListener('pointerdown', play, { once: true }); // keď prehliadač nedovolí autoplay, odomkne ho prvý klik kdekoľvek
+    if (wanted) video.preload = 'auto'; // prehrávanie spustí update()
     const gltf = await loadGLB('assets/models/mmb_scan.glb');
     gltf.scene.traverse((o) => {
       if (o.isMesh) {
@@ -289,7 +287,7 @@ export function buildMMB(scene, L, info, camera) {
     return frustum.setFromProjectionMatrix(pv).intersectsSphere(bound);
   };
   let wantPlay = false;
-  // touchend: na iOS je povolením prehrávania až koniec dotyku, nie pointerdown
+  // keď prehliadač nedovolí autoplay, spustí ho klik; touchend: na iOS je povolením prehrávania až koniec dotyku, nie pointerdown
   for (const ev of ['pointerdown', 'touchend']) addEventListener(ev, () => { if (wantPlay) play(); });
   return {
     group: outer, projector: proj, facadeMap: [fx, fy], balcony, load,

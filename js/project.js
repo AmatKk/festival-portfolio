@@ -78,6 +78,7 @@ export function createProjectPage(rig) {
   }
 
   function show(id) {
+    if (id === openId && expanded) return; // otočenie telefónu pri otvorenom paneli: nechať, ako je
     if (!render(id)) return;
     openId = id;
     root.hidden = false;

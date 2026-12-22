@@ -31,7 +31,7 @@ export function createQuality(renderer, composer) {
   }
   // moving = kamera letí; volá sa pred kreslením (zmena veľkosti vymaže plátno)
   function sharpness(moving) {
-    if (moving !== wasMoving) { wasMoving = moving; times = []; slow = 0; skip = 10; } // iné rozlíšenie sa nedá porovnať
+    if (moving !== wasMoving) { wasMoving = moving; times = []; skip = 10; } // iné rozlíšenie sa nedá porovnať
     const r = moving ? base * LEVELS[level].res : (level < LAST ? base : Math.min(base, 1));
     if (r === ratio) return;
     ratio = r; renderer.setPixelRatio(r); composer.setPixelRatio(r);
@@ -51,8 +51,8 @@ export function createQuality(renderer, composer) {
       times.push(dt);
       if (times.length < 40 && !(times.length > 7 && dt * times.length > 1500)) return;
       const ms = times.sort((a, b) => a - b)[times.length >> 1]; times = [];
-      if (slow && ms > slow * 0.92) { // ubratie nepomohlo (napr. obrazovka v úspornom režime 30 Hz): skúsi sa minimum, potom späť
-        if (level < LAST) apply(LAST); else { apply(from); fixed = true; }
+      if (slow && ms > slow * 0.92) { // ubratie nepomohlo (napr. obrazovka v úspornom režime 30 Hz): skúsi sa ďalší stupeň, po poslednom späť
+        if (level < LAST) apply(level + 1); else { apply(from); fixed = true; }
         return;
       }
       slow = 0;
