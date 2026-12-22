@@ -45,8 +45,6 @@ const lin = Object.fromEntries(COLORS.filter((c) => c[1]).map(([n, h]) => [n, ne
 export function createLightShow(main) {
   const extra = new THREE.Group(); extra.name = 'lightshow'; extra.visible = false; main.group.add(extra);
   const geo = main.fixtures[0].geometry;
-  // stage s vlastnými polohami svetiel (twoFace.js -> show), inak pôvodná rampa
-  const SH = main.show, K = SH?.k ?? 1;
   const mk = (x, y, z, r, len) => {
     const m = new THREE.Mesh(geo, beamMat('#ffffff', 0));
     m.position.set(x, y, -z); m.scale.set(r, len, r); extra.add(m); return m;
@@ -57,11 +55,15 @@ export function createLightShow(main) {
   // hlavné beamy: 8 pôvodných + 8 medzi nimi (tie sú vidieť len pri pulte)
   const up8 = main.fixtures.filter((b) => !b.userData.low), low4 = main.fixtures.filter((b) => b.userData.low);
   const beams = up8.map((m, i) => ({ mesh: m, auto: true, x: m.position.x, lamp: [main.lamps, i] }));
-  const lens = []; // čočky nových beamov
-  for (let i = 0; i < 8; i++) {
-    const [x, y, z] = SH ? SH.beams[i] : [up8[i].position.x + (i < 7 ? 6 : -78), up8[0].position.y, 58]; // posledný doplní ľavú stranu
-    beams.push({ mesh: mk(x, y, z, 1.4 * K, 90 * K), x, len: lens.length }); lens.push(SH ? [x, y, z] : [x, 22.6, 58]);
-  }
+  // polohy svetiel pultu dáva stage (twoFace.js -> show), inak pôvodná rampa
+  const SH = main.show ?? {
+    k: 1, ambient() {},
+    beams: up8.map((m, i) => [m.position.x + (i < 7 ? 6 : -78), up8[0].position.y, 58]), // posledný doplní ľavú stranu
+    truss: Array.from({ length: 22 }, (_, i) => ({ p: [-47 + i * 94 / 21, 23.9, 50] })),
+    laser: (s, j) => [s * 21 + j * 0.3, 22.6, 57.4],
+    blind: Array.from({ length: 12 }, (_, i) => [-46 + i * 92 / 11, 25.2, 49.4]),
+  }, K = SH.k;
+  SH.beams.forEach(([x, y, z], i) => beams.push({ mesh: mk(x, y, z, 1.4 * K, 90 * K), x, len: i })); // len = čočka nového beamu
   const put = (grp, list) => {
     list.sort((a, b) => a.x - b.x);
     const m = Math.max(...list.map((o) => Math.abs(o.x)));
@@ -70,10 +72,10 @@ export function createLightShow(main) {
   put('beams', beams);
   put('sides', low4.map((m) => ({ mesh: m, auto: true, x: m.position.x, side: Math.sign(m.position.x) })));
   // rampa: 22 lámp, z každej krátky lúč nahor
-  // Two-Face: lampy sú po hrane disku a svietia od neho von (base = smer od stredu)
-  put('truss', Array.from({ length: 22 }, (_, i) => { const [x, y, z] = SH ? SH.truss[i].p : [-47 + i * 94 / 21, 23.9, 50]; return { mesh: mk(x, y, z, 0.7 * K, 34 * K), x, lamp: [main.lamps, 8 + i], k: 1.1, base: SH?.truss[i].base }; }));
+  // base = základný náklon (Two-Face: lampy po hrane disku svietia od neho von)
+  put('truss', SH.truss.map(({ p: [x, y, z], base }, i) => ({ mesh: mk(x, y, z, 0.7 * K, 34 * K), x, lamp: [main.lamps, 8 + i], k: 1.1, base })));
   // lasery: dva zväzky tenkých lúčov zo strechy
-  put('laser', Array.from({ length: 18 }, (_, i) => { const s = i < 9 ? -1 : 1, j = (i % 9) / 4 - 1; const [x, y, z] = SH ? SH.laser(s, j) : [s * 21 + j * 0.3, 22.6, 57.4]; return { mesh: mk(x, y, z, 0.16 * K, 95 * K), x, fan: j, k: 7 }; }));
+  put('laser', Array.from({ length: 18 }, (_, i) => { const s = i < 9 ? -1 : 1, j = (i % 9) / 4 - 1; const [x, y, z] = SH.laser(s, j); return { mesh: mk(x, y, z, 0.16 * K, 95 * K), x, fan: j, k: 7 }; }));
   // svetlo na dav, mólo a nástroje (skutočné svetlá scény)
   main.wash.forEach((l, i) => add('wash', { light: l, i, n: main.wash.length, u: i < 3 ? i - 1 : 0, col0: l.color.clone(), int0: l.intensity }));
 
@@ -83,8 +85,8 @@ export function createLightShow(main) {
   main.group.updateMatrixWorld(true);
   // Points žijú v metroch sveta -> do scény (nie do zväčšenej skupiny)
   const scene = main.group.parent;
-  const lensPts = glowPoints(lens.map((p) => ({ p: wpos(...p), c: '#000' })), 2.4);
-  const blindPts = glowPoints(Array.from({ length: 12 }, (_, i) => ({ p: wpos(...(SH ? SH.blind[i] : [-46 + i * 92 / 11, 25.2, 49.4])), c: '#000' })), 11);
+  const lensPts = glowPoints(SH.beams.map((p) => ({ p: wpos(...p), c: '#000' })), 2.4);
+  const blindPts = glowPoints(SH.blind.map((p) => ({ p: wpos(...p), c: '#000' })), 11);
   for (const p of [lensPts, blindPts]) { p.visible = false; scene.add(p); }
 
   const S = { master: 1, bpm: 60, size: 0.5, blackout: false, bump: {}, blind: false, look: 0 };
@@ -96,7 +98,7 @@ export function createLightShow(main) {
   const c = new THREE.Color(), warm = new THREE.Color('#ffd9a8');
 
   function restore() {
-    SH?.ambient?.(1);
+    SH.ambient(1);
     extra.visible = lensPts.visible = blindPts.visible = false;
     for (const f of fx) {
       if (f.auto) { f.mesh.material.uniforms.uColor.value.copy(f.col0); f.mesh.material.uniforms.uOpacity.value = f.op0; }
@@ -122,7 +124,7 @@ export function createLightShow(main) {
       if (k === 0) { restore(); return; }
       const e = k * k * (3 - 2 * k);
       extra.visible = lensPts.visible = true;
-      SH?.ambient?.(1 - e); // vlastné lasery stageu ustúpia pultu
+      SH.ambient(1 - e); // vlastné lasery stageu ustúpia pultu
       ph += dt * Math.PI * 2 * S.bpm / 60; hue += dt * S.bpm / 900;
       const near = (r) => 1 - Math.exp(-dt * r);
       master += ((S.blackout ? 0 : S.master) - master) * near(16);
@@ -161,8 +163,7 @@ export function createLightShow(main) {
           tilt += q * (a.wave * 0.5 * Math.sin(m * 2 + f.i * 0.55) + a.circle * 0.4 * Math.sin(m * 2 + f.i * 0.4) + a.sweep * 0.35 * Math.sin(m * 1.7 + hash(f.i, 7) * 6.28));
           if (f.side) lean = f.side * clamp(f.side * lean, 0.14, 1.2); // rohové beamy len smerom von od LED
           if (f.base !== undefined) { lean = f.base + clamp(lean, -1, 1) * 0.25; tilt = clamp(tilt * 0.4, -0.3, 0.3); }
-          else lean = clamp(lean, -1.25, 1.25);
-          tilt = clamp(tilt, -0.45, 1.2);
+          else { lean = clamp(lean, -1.25, 1.25); tilt = clamp(tilt, -0.45, 1.2); }
           f.lean += (lean - f.lean) * near(5); f.tilt += (tilt - f.tilt) * near(5);
           const r = f.mesh.rotation, U = f.mesh.material.uniforms, op = BEAM_K * (f.k ?? 1) * out;
           if (f.auto) {

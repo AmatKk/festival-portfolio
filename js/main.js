@@ -83,10 +83,9 @@ function planStages(L) {
   L.meta.mmb = CONFIG.mmb.p;
   L.meta.mmb_rot = CONFIG.mmb.rot;
   L.meta.unity = CONFIG.unity.p;
-  // okolie (stany, stromy, kamióny…) nesmie stáť v stageoch – uprace sa okolo nich
+  // okolie (stany, stromy, kamióny…) nesmie stáť v stageoch ani za Two-Face – uprace sa okolo nich
   const free = [...list.map((s) => [s.p[0], s.p[1], 26]), [CONFIG.mmb.p[0], CONFIG.mmb.p[1] + 8, 34], [CONFIG.unity.p[0], CONFIG.unity.p[1], 22]];
-  const tf = CONFIG.mainStage === 'twoface'; // za a vedľa Two-Face nesmú stáť stany a kamióny, bolo by ich vidno
-  const clear = (x, y) => !(tf && Math.abs(x) < 96 && y > 370 && y < 440) && !free.some(([fx, fy, r]) => Math.hypot(x - fx, y - fy) < r);
+  const clear = (x, y) => !(Math.abs(x) < 96 && y > 370 && y < 440 && CONFIG.mainStage === 'twoface') && !free.some(([fx, fy, r]) => Math.hypot(x - fx, y - fy) < r);
   for (const [k, arr] of Object.entries(L)) {
     if (k === 'meta' || k === 'paths' || !Array.isArray(arr)) continue;
     L[k] = arr.filter((it) => (it.p ? clear(it.p[0], it.p[1]) : it.a && it.b ? clear(it.a[0], it.a[1]) && clear(it.b[0], it.b[1]) : true));
