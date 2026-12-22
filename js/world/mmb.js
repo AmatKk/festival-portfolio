@@ -85,9 +85,21 @@ export function buildMMB(scene, L, info, camera) {
   projTex.colorSpace = THREE.SRGBColorSpace;
   projTex.minFilter = THREE.LinearFilter; projTex.generateMipmaps = false;
   const mp4 = video.canPlayType('video/mp4; codecs="avc1.640028"');
-  video.src = ver(mp4 ? 'assets/proj/mmb_mapping.mp4' : 'assets/proj/mmb_mapping.webm');
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
-  const play = () => video.play().catch(() => {});
+  // Safari neprehráva spoľahlivo video mimo stránky ani zo servera bez čiastočných odpovedí (Range):
+  // preto je (neviditeľne) v stránke a stiahne sa celé naraz do pamäte
+  Object.assign(video.style, { position: 'fixed', left: 0, bottom: 0, width: '1px', height: '1px', opacity: 0.01, pointerEvents: 'none' });
+  video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
+  document.body.append(video);
+  const play = () => { if (video.src) video.play().catch(() => {}); };
+  async function loadVideo() {
+    const src = ver(mp4 ? 'assets/proj/mmb_mapping.mp4' : 'assets/proj/mmb_mapping.webm');
+    try {
+      const r = await fetch(src); if (!r.ok) throw new Error(r.status);
+      video.src = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: mp4 ? 'video/mp4' : 'video/webm' }));
+    } catch (e) { console.warn('MMB video', e); video.src = src; }
+    video.preload = 'auto'; play();
+  }
 
   const n = info.facade_normal, f = info.facade_point;
   const nh = new THREE.Vector2(n[0], n[2]).normalize();
@@ -167,7 +179,7 @@ export function buildMMB(scene, L, info, camera) {
   let bound = null;
 
   async function load(warm) {
-    video.preload = 'auto'; play();
+    loadVideo();
     addEventListener('pointerdown', play, { once: true }); // keď prehliadač nedovolí autoplay, odomkne ho prvý klik kdekoľvek
     const gltf = await loadGLB('assets/models/mmb_scan.glb');
     gltf.scene.traverse((o) => {
@@ -271,7 +283,7 @@ export function buildMMB(scene, L, info, camera) {
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     return frustum.setFromProjectionMatrix(pv).intersectsSphere(bound);
   };
-  let wantPlay = false;
+  let wantPlay = false, shown = -1; // shown = čas snímku, ktorý je v textúre
   addEventListener('pointerdown', () => { if (wantPlay) play(); });
   return {
     group: outer, projector: proj, facadeMap: [fx, fy], balcony, load,
@@ -280,6 +292,8 @@ export function buildMMB(scene, L, info, camera) {
       wantPlay = camera.position.distanceTo(near) <= 260 && inView();
       if (!wantPlay) { if (!video.paused) video.pause(); return; }
       if (video.paused) play();
+      // prehliadač nemusí hlásiť nové snímky (requestVideoFrameCallback), tak sa textúra obnoví aj podľa času videa
+      else if (video.readyState >= 2 && Math.abs(video.currentTime - shown) >= 1 / 30) { shown = video.currentTime; projTex.needsUpdate = true; }
     },
   };
 }
