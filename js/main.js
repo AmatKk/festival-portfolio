@@ -162,7 +162,7 @@ function frame() {
 
 build().then(() => {
   // dôležité pre testy/screenshoty
-  window.__festival = { scene, camera, rig, renderer };
+  window.__festival = { scene, camera, rig, renderer, composer, bloom };
   const leds = [];
   scene.traverse((o) => { if (o.isMesh && (o.userData.work || o.userData.stop)) leds.push(o); });
   rig.setTargets(leds);
