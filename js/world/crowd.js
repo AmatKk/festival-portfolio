@@ -7,12 +7,50 @@ import { rng, uni, gauss } from '../util.js';
 
 const time = { value: 0 };
 
-// jeden človek: telo + plecia + hlava (≈ 60 trojuholníkov)
+// z CylinderGeometry nechá len vybrané skupiny (0 = plášť, 1 = vrchná podstava, 2 = spodná podstava)
+function cylParts(geo, groups) {
+  const idx = geo.index.array, keep = [];
+  for (const gi of groups) { const gr = geo.groups[gi]; for (let i = gr.start; i < gr.start + gr.count; i++) keep.push(idx[i]); }
+  geo.setIndex(keep); geo.clearGroups();
+  return geo.toNonIndexed();
+}
+
+// jeden človek: telo + plecia + hlava. Bez plôch, ktoré kamera nikdy nevidí (spodné podstavy – kamera je vždy nad
+// ľuďmi; vrch tela – je schovaný v pleciach): 50 trojuholníkov namiesto 68, obraz rovnaký.
 function personGeometry() {
-  const body = new THREE.CylinderGeometry(0.19, 0.15, 1.3, 6); body.translate(0, 0.65, 0);
-  const shoulders = new THREE.CylinderGeometry(0.24, 0.2, 0.2, 6); shoulders.translate(0, 1.32, 0);
+  const body = cylParts(new THREE.CylinderGeometry(0.19, 0.15, 1.3, 6), [0]); body.translate(0, 0.65, 0);
+  const shoulders = cylParts(new THREE.CylinderGeometry(0.24, 0.2, 0.2, 6), [0, 1]); shoulders.translate(0, 1.32, 0);
   const head = new THREE.IcosahedronGeometry(0.12, 0); head.translate(0, 1.58, 0);
   return mergeGeometries([body, shoulders, head].map((q) => (q.index ? q.toNonIndexed() : q)));
+}
+// ďaleký človek (LOD, > LOD_D m od kamery, tam má postava pár pixelov): rovnaký obrys, 23 trojuholníkov
+function personGeometryFar() {
+  const body = new THREE.CylinderGeometry(0.24, 0.15, 1.42, 5, 1, true); body.translate(0, 0.71, 0);
+  const cap = cylParts(new THREE.CylinderGeometry(0.24, 0.24, 0.001, 5), [1]); cap.translate(0, 1.42, 0);
+  const head = new THREE.OctahedronGeometry(0.12, 0); head.translate(0, 1.58, 0);
+  return mergeGeometries([body, cap, head].map((q) => (q.index ? q.toNonIndexed() : q)));
+}
+const GEO = { near: null, far: null };
+const geoNear = () => (GEO.near ??= personGeometry());
+const geoFar = () => (GEO.far ??= personGeometryFar());
+
+// dav je rozdelený na štvorce CELL m: štvorce mimo záberu sa nekreslia (frustum culling), vzdialené idú v LOD
+const CELL = 48, LOD_D = 110, LOD_HYST = 6;
+const CHUNKS = [];   // { near, far, center, radius, isFar, group }
+const GROUPS = [];   // { group, all (jeden ďaleký InstancedMesh celého davu), chunks }
+const _v = new THREE.Vector3();
+export function crowdLOD(camera) {
+  const cp = camera.position;
+  for (const c of CHUNKS) {
+    const d = _v.copy(c.center).distanceTo(cp) - c.radius;
+    c.isFar = c.isFar ? d > LOD_D - LOD_HYST : d > LOD_D + LOD_HYST;
+  }
+  // keď je celý dav ďaleko (napr. Drone view), kreslí sa jedným volaním namiesto stoviek štvorcov (rovnaká geometria)
+  for (const g of GROUPS) {
+    const allFar = g.chunks.every((c) => c.isFar);
+    g.all.visible = allFar;
+    for (const c of g.chunks) { c.near.visible = !allFar && !c.isFar; c.far.visible = !allFar && c.isFar; }
+  }
 }
 
 function crowdMaterial() {
@@ -32,12 +70,15 @@ function crowdMaterial() {
 const CLOTHES = ['#1b1b20', '#2a2a30', '#3b3540', '#202838', '#3a2422', '#2f3a2c', '#5a5560', '#6b3a2a', '#283a52', '#4a4a4a'];
 
 // postaví InstancedMesh ľudí z bodov [[x, y], ...] v mape (y = smer k hlavnému stageu)
+// Vráti Group so štvorcami davu (každý = blízky + ďaleký InstancedMesh so spoločnými maticami a farbami).
+// Poradie náhodných čísel je rovnaké ako pri jednom InstancedMesh -> každý človek stojí a vyzerá presne ako predtým.
 export function makePeople(points, seed = 7, faceTo = null) {
   const R = rng(seed);
-  const mesh = new THREE.InstancedMesh(personGeometry(), crowdMaterial(), points.length);
+  const mat = crowdMaterial();
   const o = new THREE.Object3D();
   const c = new THREE.Color();
-  points.forEach(([x, y], i) => {
+  const cells = new Map();
+  points.forEach(([x, y]) => {
     o.position.set(...W(x, y));
     const k = uni(R, 0.88, 1.1);
     o.scale.set(k, uni(R, 0.95, 1.12) * k, k);
@@ -45,14 +86,41 @@ export function makePeople(points, seed = 7, faceTo = null) {
     const fx = faceTo ? faceTo[0] - x : 0, fy = faceTo ? faceTo[1] - y : 1;
     o.rotation.y = Math.atan2(fx, fy) + gauss(R) * 0.5;
     o.updateMatrix();
-    mesh.setMatrixAt(i, o.matrix);
     c.set(CLOTHES[Math.floor(R() * CLOTHES.length)]).multiplyScalar(uni(R, 0.6, 1.2));
-    mesh.setColorAt(i, c);
+    const key = `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+    if (!cells.has(key)) cells.set(key, { m: [], c: [] });
+    const cell = cells.get(key);
+    cell.m.push(...o.matrix.elements); cell.c.push(c.r, c.g, c.b);
   });
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.instanceColor.needsUpdate = true;
-  mesh.frustumCulled = false;
-  return mesh;
+  const group = new THREE.Group();
+  const chunks = [], allM = [], allC = [];
+  for (const cell of cells.values()) {
+    const n = cell.c.length / 3;
+    const im = new THREE.InstancedBufferAttribute(new Float32Array(cell.m), 16);
+    const ic = new THREE.InstancedBufferAttribute(new Float32Array(cell.c), 3);
+    const near = new THREE.InstancedMesh(geoNear(), mat, n);
+    near.instanceMatrix = im; near.instanceColor = ic;
+    near.computeBoundingSphere();
+    near.boundingSphere.radius += 0.5; // poskakovanie (shader) + hlava
+    const far = new THREE.InstancedMesh(geoFar(), mat, n);
+    far.instanceMatrix = im; far.instanceColor = ic;
+    far.boundingSphere = near.boundingSphere.clone();
+    far.visible = false;
+    group.add(near, far);
+    const c = { near, far, center: near.boundingSphere.center, radius: near.boundingSphere.radius, isFar: false };
+    CHUNKS.push(c); chunks.push(c);
+    for (const v of cell.m) allM.push(v);
+    for (const v of cell.c) allC.push(v);
+  }
+  // celý dav naraz v ďalekom LOD (1 volanie kreslenia) – keď sú všetky štvorce ďaleko
+  const all = new THREE.InstancedMesh(geoFar(), mat, allC.length / 3);
+  all.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(allM), 16);
+  all.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(allC), 3);
+  all.computeBoundingSphere(); all.boundingSphere.radius += 0.5;
+  all.visible = false;
+  group.add(all);
+  GROUPS.push({ group, all, chunks });
+  return group;
 }
 
 // svietiace mobily – malé body nad hlavami

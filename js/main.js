@@ -17,13 +17,14 @@ import { refreshLEDs } from './world/led.js';
 import { buildEnvironment } from './world/environment.js';
 import { buildMainStage } from './world/mainStage.js';
 import { buildSideStages } from './world/sideStages.js';
-import { buildCrowd } from './world/crowd.js';
+import { buildCrowd, crowdLOD } from './world/crowd.js';
 import { buildProps } from './world/props.js';
 import { buildFerris } from './world/ferris.js';
 import { buildMMB } from './world/mmb.js';
 import { buildUnity } from './world/unity.js';
 import { buildWall, wallInput } from './world/wall.js';
 import { buildFireworks } from './world/fireworks.js';
+import { createLightPool } from './world/lightpool.js';
 import { createGallery } from './gallery.js';
 
 const canvas = document.getElementById('scene');
@@ -89,7 +90,8 @@ function planStages(L) {
 }
 
 const updaters = [];
-let fireworks = null;
+let fireworks = null, lightPool = null;
+const LIGHTS_FULL = new URLSearchParams(location.search).get('lights') === 'full';
 async function build() {
   // nadpisy na LED sa kreslia do canvasu písmom Goldman – musí byť načítané skôr (najviac 2,5 s, potom náhradné)
   const fonts = Promise.race([
@@ -154,18 +156,26 @@ function frame() {
   rig.update(dt);
   for (const u of updaters) u.update?.(t);
   fireworks?.update(t, camera);
+  crowdLOD(camera);
+  if (lightPool && !LIGHTS_FULL) lightPool.update(camera);
   // vysoko nad areálom menej hmly (pohľad zhora musí byť čistý)
   const k = THREE.MathUtils.smoothstep(camera.position.y, 30, 300);
   scene.fog.density = THREE.MathUtils.lerp(fogNear, fogFar, k);
   composer.render(dt);
 }
 
-build().then(() => {
-  // dôležité pre testy/screenshoty
-  window.__festival = { scene, camera, rig, renderer, composer, bloom };
+build().then(async () => {
   const leds = [];
   scene.traverse((o) => { if (o.isMesh && (o.userData.work || o.userData.stop)) leds.push(o); });
   rig.setTargets(leds);
+  // tieň vrhá len statický sken MMB (projektor) -> shadow mapa sa vykreslí raz, nie každý snímok (obraz rovnaký)
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  // svetlá podľa záberu (js/world/lightpool.js); ?lights=full = pôvodné správanie (porovnanie)
+  lightPool = createLightPool(scene);
+  try { await lightPool.prepare(renderer, camera, composer.renderTarget1); } catch (e) { console.warn('precompile', e); }
+  // dôležité pre testy/screenshoty
+  window.__festival = { scene, camera, rig, renderer, composer, bloom, lightPool };
   renderer.setAnimationLoop(frame);
   // dva snímky scény, potom úvodné odhalenie z loga (js/reveal.js)
   requestAnimationFrame(() => requestAnimationFrame(() => {

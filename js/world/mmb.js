@@ -27,6 +27,55 @@ const PROJ = {
   outline: [[34, 960], [34, 340], [44, 331], [48, 248], [275, 27], [504, 248], [508, 331], [518, 340], [518, 960]],
 };
 
+// --- OBRAZ PROJEKTORA v shaderi (výkon). Predtým sa každý snímok videa kreslil do 2D plátna PROJ.size² (čierne
+// pozadie, video v obdĺžniku RECT, orezané obrysom štítu) a plátno sa nahrávalo do GPU – na notebooku s dvoma GPU to
+// zhodilo celý web na ~25 fps. Teraz je mapa projektora priamo VideoTexture a to isté (obdĺžnik + maska s 1 px
+// vyhladením ako canvas clip) počíta shader v súradniciach toho istého plátna. Obraz je rovnaký.
+const PK = 1 + PROJ.down, PN = PROJ.size;
+const RECT = { w: 0.5625 / PK * PN * PROJ.width, y: PN / 2 * (1 - 1 / PK) };
+RECT.x = (PN - RECT.w) / 2; RECT.h = (PN - RECT.y) * PROJ.height;
+// obrys štítu v zábere Camera_Main (540×960 px, ako v _build/mmb3d/proj_img.py) -> px plátna; spodok ide až na okraj
+const camPx = (px, py) => [PN / 2 + (px / 540 * 2 - 1) * 0.5625 / PK * PN / 2, PN / 2 + (py / 960 * 2 - 1) / PK * PN / 2];
+const POLY = [...PROJ.outline.map(([px, py]) => camPx(px, py)), [camPx(PROJ.outline.at(-1)[0], 0)[0], PN], [camPx(PROJ.outline[0][0], 0)[0], PN]];
+const PROJ_TEST = new URLSearchParams(location.search).has('projtest'); // ladenie: celá maska svieti na bielo
+{
+  const f = (v) => v.toFixed(4);
+  const glsl = `
+#if NUM_SPOT_LIGHT_MAPS > 0
+const int MMB_PN = ${POLY.length};
+const vec2 MMB_POLY[MMB_PN] = vec2[MMB_PN](${POLY.map(([x, y]) => `vec2(${f(x)}, ${f(y)})`).join(', ')});
+float mmbSdPoly( vec2 p ) {
+	float d = dot( p - MMB_POLY[0], p - MMB_POLY[0] ); float s = 1.0;
+	for ( int i = 0, j = MMB_PN - 1; i < MMB_PN; j = i, i ++ ) {
+		vec2 e = MMB_POLY[j] - MMB_POLY[i]; vec2 w = p - MMB_POLY[i];
+		vec2 b = w - e * clamp( dot( w, e ) / dot( e, e ), 0.0, 1.0 );
+		d = min( d, dot( b, b ) );
+		bvec3 c = bvec3( p.y >= MMB_POLY[i].y, p.y < MMB_POLY[j].y, e.x * w.y > e.y * w.x );
+		if ( all( c ) || all( not( c ) ) ) s *= -1.0;
+	}
+	return s * sqrt( d );
+}
+vec4 mmbProj( sampler2D map, vec2 uv ) {
+	vec2 X = vec2( uv.x, 1.0 - uv.y ) * ${f(PN)};            // px plátna (y dole), ako pri canvas
+	float a = clamp( 0.5 - mmbSdPoly( X ), 0.0, 1.0 );        // maska štítu, 1 px vyhladenie
+	${PROJ_TEST ? 'return vec4( vec3( a ), 1.0 );' : ''}
+	vec2 rc = vec2( ${f(RECT.x + RECT.w / 2)}, ${f(RECT.y + RECT.h / 2)} ), rh = vec2( ${f(RECT.w / 2)}, ${f(RECT.h / 2)} );
+	vec2 q = abs( X - rc ) - rh;
+	float ar = clamp( 0.5 - ( length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) ), 0.0, 1.0 );
+	vec2 r = ( X - ( rc - rh ) ) / ( 2.0 * rh );
+	return vec4( texture2D( map, vec2( r.x, 1.0 - r.y ) ).rgb * a * ar, 1.0 );
+}
+#endif
+`;
+  const DECL = 'uniform sampler2D spotLightMap[ NUM_SPOT_LIGHT_MAPS ];\n#endif';
+  const SAMPLE = 'spotColor = texture2D( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], spotLightCoord.xy );';
+  if (THREE.ShaderChunk.shadowmap_pars_fragment.includes(DECL) && THREE.ShaderChunk.lights_fragment_begin.includes(SAMPLE)) {
+    THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(DECL, DECL + glsl);
+    THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(SAMPLE,
+      'spotColor = inSpotLightMap ? mmbProj( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], spotLightCoord.xy ) : vec4( 0.0 );');
+  } else console.warn('mmb: three.js shader chunk sa zmenil – projekcia bez masky');
+}
+
 export async function buildMMB(scene, L, info, onProgress, camera) {
   // GitHub Pages posiela GLB gzipnutý: e.total = komprimovaná veľkosť, e.loaded = rozbalené bajty.
   // Preto delíme väčšou z (total, skutočná veľkosť súboru z mmb_info.json) a orežeme na 0..1.
@@ -34,14 +83,11 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   const gltf = await new GLTFLoader().loadAsync(ver('assets/models/mmb_scan.glb'), (e) =>
     onProgress?.(Math.min(1, e.loaded / Math.max(e.total || 0, size))));
   // --- obsah projekcie: skutočné rendre mappingu (Rendre/Final: AH, D, TTDMT) ako slučka videa.
-  // Video sa kreslí do štvorcového plátna na miesto štítu (od vrcholu po vrch dverí), zvyšok plátna je čierny.
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = PROJ.size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, PROJ.size, PROJ.size);
-  const projTex = new THREE.CanvasTexture(canvas);
-  projTex.colorSpace = THREE.SRGBColorSpace;
+  // Video je priamo mapa projektora; umiestnenie na štít (od vrcholu po vrch dverí) a masku robí shader (mmbProj).
   const video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto' });
+  const projTex = new THREE.VideoTexture(video);
+  projTex.colorSpace = THREE.SRGBColorSpace;
+  projTex.minFilter = THREE.LinearFilter; projTex.generateMipmaps = false;
   const mp4 = video.canPlayType('video/mp4; codecs="avc1.640028"');
   video.src = ver(mp4 ? 'assets/proj/mmb_mapping.mp4' : 'assets/proj/mmb_mapping.webm');
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
@@ -120,17 +166,7 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
   proj.shadow.normalBias = 0.04;
   proj.shadow.camera.near = 1; proj.shadow.camera.far = 45;
   proj.shadow.focus = Math.atan(tanF) / cone;
-  // obdĺžnik obrazu v plátne: šírka štítu ostáva, výška ide od vrcholu (v = 1) po vrch dverí (v = −1 − down)
-  const k = 1 + PROJ.down, N = PROJ.size;
-  const rect = { w: 0.5625 / k * N * PROJ.width, y: N / 2 * (1 - 1 / k) };
-  rect.x = (N - rect.w) / 2; rect.h = (N - rect.y) * PROJ.height;
-  // MASKA: obraz len na prednej stene štítu (nie na bočné steny ani strechy vzadu).
-  // Obrys štítu v zábere Camera_Main (540×960 px, ako v _build/mmb3d/proj_img.py); spodok ide až na okraj plátna.
-  const camPx = (px, py) => [N / 2 + (px / 540 * 2 - 1) * 0.5625 / k * N / 2, N / 2 + (py / 960 * 2 - 1) / k * N / 2];
-  const mask = new Path2D();
-  PROJ.outline.forEach(([px, py], i) => { const [x, y] = camPx(px, py); i ? mask.lineTo(x, y) : mask.moveTo(x, y); });
-  { const [xr] = camPx(PROJ.outline.at(-1)[0], 0), [xl] = camPx(PROJ.outline[0][0], 0); mask.lineTo(xr, N); mask.lineTo(xl, N); mask.closePath(); }
-  const test = new URLSearchParams(location.search).has('projtest'); // ladenie: celá maska svieti na bielo
+  // obdĺžnik obrazu (RECT) a maska štítu (POLY) sú hore v shaderi (mmbProj): obraz len na prednej stene štítu
   if (cam) {
     const p = cam.getWorldPosition(new THREE.Vector3());
     const q = cam.getWorldQuaternion(new THREE.Quaternion());
@@ -225,20 +261,26 @@ export async function buildMMB(scene, L, info, onProgress, camera) {
     const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
     balcony = { pos: p.clone(), look: p.clone().addScaledVector(dir, 20) };
   }
-  // video do plátna len keď je kamera blízko (inak zbytočné nahrávanie textúry do GPU)
-  let lastT = -1;
+  // Video beží (dekóduje sa a nahráva do GPU) len keď je MMB v zábere a kamera blízko. Mimo záberu stojí – projekcia
+  // aj tak nie je vidieť a je to slučka, takže pauza sa nedá postrehnúť (doma to bolo 36 vs 262 fps na RTX).
   const near = new THREE.Vector3();
   outer.getWorldPosition(near);
+  const bound = new THREE.Box3().setFromObject(outer).getBoundingSphere(new THREE.Sphere());
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4();
+  const inView = () => {
+    camera.updateMatrixWorld();
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    return frustum.setFromProjectionMatrix(pv).intersectsSphere(bound);
+  };
+  let wantPlay = true;
+  addEventListener('pointerdown', () => { if (wantPlay) play(); });
   return {
     group: outer, projector: proj, facadeMap: [fx, fy], balcony,
     update() {
-      if (!camera || camera.position.distanceTo(near) > 260 || video.readyState < 2 || video.currentTime === lastT) return;
-      lastT = video.currentTime;
-      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, N, N);
-      ctx.save(); ctx.clip(mask);
-      if (test) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, N, N); } else ctx.drawImage(video, rect.x, rect.y, rect.w, rect.h);
-      ctx.restore();
-      projTex.needsUpdate = true;
+      if (!camera) return;
+      wantPlay = camera.position.distanceTo(near) <= 260 && inView();
+      if (!wantPlay) { if (!video.paused) video.pause(); return; }
+      if (video.paused) play();
     },
   };
 }
