@@ -12,42 +12,42 @@ if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
 </script>
 <title>Valentko x Zvolenský – portfolio</title>
 <meta name="description" content="Light, video and VFX for live events. The portfolio of Martin Valentko and Adam Zvolenský as a night festival in 3D.">
-<link rel="stylesheet" href="css/style.css?v=b713c8d4">
+<link rel="stylesheet" href="css/style.css?v=8ca57e1e">
 <script>window.__V = {"js/layout.json": "d8f44d20", "js/mmb_info.json": "8cdcbf01", "assets/models/mmb_scan.glb": "b9fe796c", "assets/models/unity.glb": "62556efb", "assets/models/two_face.glb": "21880e5e", "assets/proj/mmb_mapping.mp4": "9ec21fb8", "assets/proj/mmb_mapping.webm": "033709bf", "assets/proj/fireworks_plate.mp4": "5b8c1f79", "assets/proj/fireworks_plate.webm": "0d302266"};</script>
 <script type="importmap">
 {
  "imports": {
   "three": "./vendor/three/build/three.module.js",
   "three/addons/": "./vendor/three/examples/jsm/",
-  "./js/config.js": "./js/config.js?v=4e7026e3",
-  "./js/content.js": "./js/content.js?v=7836cc0f",
-  "./js/desk.js": "./js/desk.js?v=0852a111",
-  "./js/detail.js": "./js/detail.js?v=32973bcc",
+  "./js/config.js": "./js/config.js?v=0162e85e",
+  "./js/content.js": "./js/content.js?v=674559ed",
+  "./js/desk.js": "./js/desk.js?v=191a1e92",
+  "./js/detail.js": "./js/detail.js?v=c472c7f1",
   "./js/gallery.js": "./js/gallery.js?v=434bdeec",
-  "./js/i18n.js": "./js/i18n.js?v=670e8af5",
+  "./js/i18n.js": "./js/i18n.js?v=6908bf51",
   "./js/logo.js": "./js/logo.js?v=ed19717c",
-  "./js/map.js": "./js/map.js?v=6737a449",
-  "./js/project.js": "./js/project.js?v=26d581dd",
+  "./js/map.js": "./js/map.js?v=e305d882",
+  "./js/project.js": "./js/project.js?v=22431fe6",
   "./js/reveal.js": "./js/reveal.js?v=1284a7a9",
   "./js/rig.js": "./js/rig.js?v=c752e934",
-  "./js/ui.js": "./js/ui.js?v=ce69fc34",
+  "./js/ui.js": "./js/ui.js?v=807db043",
   "./js/util.js": "./js/util.js?v=02cbb2af",
   "./js/world/crowd.js": "./js/world/crowd.js?v=50cbcb9b",
   "./js/world/environment.js": "./js/world/environment.js?v=03485549",
   "./js/world/ferris.js": "./js/world/ferris.js?v=e30400b6",
-  "./js/world/fireworks.js": "./js/world/fireworks.js?v=1858c4e1",
+  "./js/world/fireworks.js": "./js/world/fireworks.js?v=c7766ab9",
   "./js/world/glow.js": "./js/world/glow.js?v=35060e0b",
-  "./js/world/led.js": "./js/world/led.js?v=41dba503",
-  "./js/world/lightpool.js": "./js/world/lightpool.js?v=5986d776",
-  "./js/world/lightshow.js": "./js/world/lightshow.js?v=e3b32ea4",
+  "./js/world/led.js": "./js/world/led.js?v=f0c61b1e",
+  "./js/world/lightpool.js": "./js/world/lightpool.js?v=0b45dc36",
+  "./js/world/lightshow.js": "./js/world/lightshow.js?v=f01d3926",
   "./js/world/mainStage.js": "./js/world/mainStage.js?v=b06b131c",
-  "./js/world/mmb.js": "./js/world/mmb.js?v=9e6a471a",
-  "./js/world/props.js": "./js/world/props.js?v=d8cedef4",
-  "./js/world/quality.js": "./js/world/quality.js?v=68f503f8",
+  "./js/world/mmb.js": "./js/world/mmb.js?v=4c941b15",
+  "./js/world/props.js": "./js/world/props.js?v=9aec6159",
+  "./js/world/quality.js": "./js/world/quality.js?v=b34dcd18",
   "./js/world/sideStages.js": "./js/world/sideStages.js?v=d2a103c5",
-  "./js/world/twoFace.js": "./js/world/twoFace.js?v=7f82f7fd",
-  "./js/world/unity.js": "./js/world/unity.js?v=c328b4a7",
-  "./js/world/wall.js": "./js/world/wall.js?v=24545d7c"
+  "./js/world/twoFace.js": "./js/world/twoFace.js?v=61709488",
+  "./js/world/unity.js": "./js/world/unity.js?v=ca90d7ca",
+  "./js/world/wall.js": "./js/world/wall.js?v=a109c2bc"
  }
 }
 </script>
@@ -99,6 +99,7 @@ if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
 <div id="tip" class="tip" hidden></div>
 <section id="project" class="project" hidden aria-label="Project">
   <button class="pj-more" type="button" aria-expanded="false" aria-controls="pj-sheet"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+  <a class="pj-demo" hidden></a>
   <div class="pj-sheet" id="pj-sheet" inert>
     <button class="pj-x" type="button" data-i18n-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="pj-scroll"><article class="pj-body"></article></div>
@@ -130,6 +131,6 @@ if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
   <p class="sr" data-i18n="loading"></p>
 </div>
 
-<script type="module" src="js/main.js?v=6318a78c"></script>
+<script type="module" src="js/main.js?v=66856d9d"></script>
 </body>
 </html>

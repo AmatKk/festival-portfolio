@@ -20,6 +20,7 @@ export const UI = {
   toJoint: { en: 'Joint work', sk: 'Spoločné práce' },
   open: { en: 'click to open', sk: 'klikni pre otvorenie' },
   more: { en: 'About the project', sk: 'O projekte' },
+  demo: { en: 'Open the live demo', sk: 'Spustiť demo' },
   back: { en: 'Back to the main stage', sk: 'Späť na hlavný stage' },
   watch: { en: 'Watch the video', sk: 'Pozrieť video' },
   zoom: { en: 'Enlarge image', sk: 'Zväčšiť obrázok' },

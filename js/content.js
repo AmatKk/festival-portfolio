@@ -58,6 +58,7 @@ export const CONTENT = {
       owner: 'joint', title: 'UNITY',
       sub: { en: 'interactive light & sound installation · White Night 2027', sk: 'interaktívna svetelná a hudobná inštalácia · Biela noc 2027' },
       image: 'assets/works/unity/u_wide.jpg',
+      demo: 'unity/', // podstránka: plátno s QR kódom, mobily hrajú tóny (unity/README.md)
       meta: [
         ['type', { en: 'interactive light & sound installation', sk: 'interaktívna svetelná a hudobná inštalácia' }],
         ['where', { en: 'Mirbach Palace courtyard, Bratislava (preferred)', sk: 'nádvorie Mirbachovho paláca, Bratislava (preferované)' }],

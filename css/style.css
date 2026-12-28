@@ -451,6 +451,15 @@ body[data-at="about"] .zoom-hint { bottom: 140px; }
 @keyframes pj-ping { from { box-shadow: 0 0 0 0 rgba(255, 138, 60, .55); } to { box-shadow: 0 0 0 16px rgba(255, 138, 60, 0); } }
 @media (prefers-reduced-motion: reduce) { .project.on .pj-more::after { animation: none; } }
 
+/* odkaz na živé demo vedľa „O projekte“ (UNITY) */
+.project { display: flex; align-items: center; justify-content: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); }
+.project[hidden], .pj-demo[hidden] { display: none; }
+.pj-demo { pointer-events: auto; color: var(--ink); background: rgba(10, 10, 14, .86); border: 1px solid rgba(255, 255, 255, .45); border-radius: 10px; padding: 12px 18px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; transition: background-color .2s, border-color .2s; }
+.pj-demo:hover { background: #000; border-color: #fff; }
+.pj-demo:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.pj-more { white-space: nowrap; }
+@media (max-width: 480px) { .pj-more, .pj-demo { font-size: 11px; letter-spacing: .08em; padding: 12px; } }
+
 /* šípky do strán nižšie – na tmavom pozadí nad davom, nie cez svetlé hroty a LED */
 .arrow[data-dir="left"], .arrow[data-dir="right"] { top: 68%; }
 

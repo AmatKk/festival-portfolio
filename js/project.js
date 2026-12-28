@@ -12,6 +12,7 @@ const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.2v9
 export function createProjectPage(rig) {
   const root = document.getElementById('project');
   const more = root.querySelector('.pj-more');
+  const demo = root.querySelector('.pj-demo'); // odkaz na živé demo, len pri práci, ktorá ho má
   const sheet = root.querySelector('.pj-sheet');
   const scroller = root.querySelector('.pj-scroll');
   const body = root.querySelector('.pj-body');
@@ -48,8 +49,10 @@ export function createProjectPage(rig) {
   }
 
   function render(id) {
-    if (id === 'about') return renderAbout();
     const w = CONTENT.works[id];
+    demo.hidden = !w?.demo;
+    if (w?.demo) { demo.href = w.demo; demo.textContent = t('demo'); }
+    if (id === 'about') return renderAbout();
     if (!w) return false;
     more.querySelector('span').textContent = t('more');
     const meta = (w.meta ?? []).map(([k, v]) => [t(k), t(v)]).filter(([, v]) => v);

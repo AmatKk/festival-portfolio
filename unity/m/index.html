@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<title>UNITY</title>
+<style>
+@font-face{font-family:Barlow;font-weight:300;font-display:swap;src:url(../font/latin-300.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:300;font-display:swap;src:url(../font/latin-ext-300.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;overflow:hidden;font:300 19px/1.35 Barlow,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;touch-action:none;overscroll-behavior:none}
+/* Hadica sa nakreslí raz (tmavá, červená, biela). Pri ťuknutí sa mení už len priehľadnosť, takže to stíha aj slabý mobil. */
+#hadica{position:fixed;top:0;left:0;transition:opacity .3s}
+#hadica canvas{position:absolute;top:0;left:0;opacity:0;transition:opacity .7s}
+#hadica canvas:first-child{opacity:1}
+.hra #hadica canvas{opacity:1;transition-duration:.05s}
+.stoji #hadica{opacity:.35}
+/* Celý displej je jeden gombík. */
+#gombik{position:fixed;top:0;left:0;width:100%;height:100%;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:center;touch-action:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+#gombik:focus{outline:0}
+#gombik:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+#slovo{position:fixed;left:50%;top:50%;width:46vw;max-width:260px;font-size:27px;line-height:1.12;transform:translate(-50%,-50%)}
+#pocet,#rada{position:fixed;left:28px;right:26%;text-align:left}
+#pocet{top:28px;top:calc(24px + env(safe-area-inset-top));font-variant-numeric:tabular-nums}
+#rada{bottom:40px;bottom:calc(32px + env(safe-area-inset-bottom))}
+@media (max-height:420px){#slovo{font-size:21px;width:30vh;min-width:120px}#pocet{top:10px;font-size:15px}#rada{bottom:10px;font-size:15px;right:62%}}
+@media (prefers-reduced-motion:reduce){#hadica canvas{transition-duration:.3s!important}}
+</style>
+</head>
+<body class="stoji">
+<div id="hadica" aria-hidden="true"></div>
+<button id="gombik" type="button"><span id="pocet"></span><span id="slovo" role="status"></span><span id="rada"></span></button>
+<noscript><p style="position:fixed;top:20px;left:20px">Zapni v prehliadači JavaScript.</p></noscript>
+<script src="../spojenie.js?v=fc1eec91"></script>
+<script src="mobil.js?v=361b004e"></script>
+</body>
+</html>
