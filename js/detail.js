@@ -7,6 +7,7 @@
 import { CONTENT } from './content.js';
 import { t, onLang, getLang, setLang, UI } from './i18n.js';
 import { GROUP_OF } from './rig.js';
+import { demoLink, qrCard, drawQr } from './demo.js';
 
 UI.scrollDown = { en: 'Scroll down', sk: 'Posuň nižšie' };
 UI.watchShort = { en: 'Watch', sk: 'Video' };
@@ -105,10 +106,12 @@ export function createDetail(rig, lb) {
 
     pd.querySelector('.pd-body').innerHTML = `
       <div class="pd-text">${(w.text ?? []).map((p) => (p.h ? `<h3>${esc(t(p))}</h3>` : `<p>${esc(t(p))}</p>`)).join('')}</div>
-      ${w.video || w.scan || w.demo ? `<p class="pd-links">${w.demo ? `<a class="pj-video" href="${esc(w.demo)}">${ICON_PLAY}${esc(t('demo'))}</a>` : ''}${w.video ? `<a class="pj-video" href="${esc(w.video)}" target="_blank" rel="noopener">${ICON_PLAY}${esc(t('watch'))}</a>` : ''}${w.scan ? `<a class="pj-video pj-alt" href="${esc(w.scan)}" target="_blank" rel="noopener">${esc(t('scan3d'))}</a>` : ''}</p>` : ''}
+      ${w.video || w.scan || w.demo ? `<p class="pd-links">${w.demo ? `<a class="pj-video" href="${esc(demoLink(w))}">${ICON_PLAY}${esc(t('demo'))}</a>` : ''}${w.video ? `<a class="pj-video" href="${esc(w.video)}" target="_blank" rel="noopener">${ICON_PLAY}${esc(t('watch'))}</a>` : ''}${w.scan ? `<a class="pj-video pj-alt" href="${esc(w.scan)}" target="_blank" rel="noopener">${esc(t('scan3d'))}</a>` : ''}</p>` : ''}
+      ${w.demo ? qrCard() : ''}
       ${imgs.length ? `<div class="pd-gallery">${imgs.map(([src, cap], i) => `<figure><button type="button" data-i="${i}" aria-label="${esc(t('zoom'))} ${i + 1}"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button>${cap && i ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
       <p class="pd-end"><button class="pd-back3d" type="button">${esc(t('backTo3d'))}</button><button class="pj-back" type="button">${ICON_HOME}${esc(t('back'))}</button></p>`;
 
+    drawQr(pd);
     // ovládanie
     pd.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.go !== id) { close(false); rig.go(b.dataset.go); } }));
     pd.querySelector('.pd-lang').addEventListener('click', () => setLang(getLang() === 'sk' ? 'en' : 'sk'));

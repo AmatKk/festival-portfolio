@@ -4,6 +4,7 @@
 import { CONTENT } from './content.js';
 import { t, onLang } from './i18n.js';
 import { createDetail } from './detail.js';
+import { demoLink, qrCard, drawQr } from './demo.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8M6 10v10h12V10"/></svg>';
@@ -13,6 +14,7 @@ export function createProjectPage(rig) {
   const root = document.getElementById('project');
   const more = root.querySelector('.pj-more');
   const demo = root.querySelector('.pj-demo'); // odkaz na živé demo, len pri práci, ktorá ho má
+  const qr = root.querySelector('.pj-qr'); // QR kód k demu v rohu, len na veľkej obrazovke
   const sheet = root.querySelector('.pj-sheet');
   const scroller = root.querySelector('.pj-scroll');
   const body = root.querySelector('.pj-body');
@@ -50,8 +52,8 @@ export function createProjectPage(rig) {
 
   function render(id) {
     const w = CONTENT.works[id];
-    demo.hidden = !w?.demo;
-    if (w?.demo) { demo.href = w.demo; demo.textContent = t('demo'); }
+    demo.hidden = qr.hidden = !w?.demo;
+    if (w?.demo) { demo.href = demoLink(w); demo.textContent = t('demo'); qr.innerHTML = qrCard(); drawQr(qr); }
     if (id === 'about') return renderAbout();
     if (!w) return false;
     more.querySelector('span').textContent = t('more');
