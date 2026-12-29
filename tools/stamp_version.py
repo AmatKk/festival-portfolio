@@ -33,8 +33,4 @@ else:
 s, n = re.subn(r'href="css/style\.css(\?v=\w+)?"', f'href="css/style.css?v={h("css/style.css")}"', s); assert n == 1
 s, n = re.subn(r'src="js/main\.js(\?v=\w+)?"', f'src="js/main.js?v={h("js/main.js")}"', s); assert n == 1
 idx.write_text(s, encoding='utf-8')
-# demo UNITY: vlastné stránky so skriptami bez importmapy
-for page in ('unity/index.html', 'unity/m/index.html'):
-    f = ROOT / page
-    f.write_text(re.sub(r'(<script src=")([^"?]+)(?:\?v=\w+)?"', lambda m: f'{m[1]}{m[2]}?v={h((f.parent / m[2]).resolve().relative_to(ROOT))}"', f.read_text(encoding='utf-8')), encoding='utf-8')
 print(f'index.html: {len(js)} modulov, {len(data)} dát, css + main.js zverziované')

@@ -3,48 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#000000">
 <title>UNITY – demo</title>
-<style>
-@font-face{font-family:Barlow;font-weight:300;src:url(font/latin-300.woff2)}
-@font-face{font-family:Barlow;font-weight:500;src:url(font/latin-500.woff2)}
-@font-face{font-family:Barlow;font-weight:300;src:url(font/latin-ext-300.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF}
-@font-face{font-family:Barlow;font-weight:500;src:url(font/latin-ext-500.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%;background:#000;color:#fff;overflow:hidden;font:300 2.1vw/1.25 Barlow,sans-serif}
-[hidden]{display:none!important}
-/* Obraz má pár stoviek pixelov na šírku, prehliadač ich zväčší. #sito je čierna mriežka medzi nimi, spolu to vyzerá ako LED stena. */
-#c,#sito{position:fixed;left:0;top:0;transform-origin:0 0}
-#c{image-rendering:pixelated}
-#sito{inset:0}
-#text{position:fixed;left:3.4vw;top:3.4vw;width:27vw}
-h1{font-weight:300;font-size:4.6vw;line-height:1.02;margin-bottom:1.4vw}
-#vstup{position:fixed;right:3.4vw;top:3.4vw;width:17vw}
-#qr{display:block;width:100%;aspect-ratio:1;background:#fff}
-#qr svg{display:block;width:100%;height:100%}
-#vyzva{margin-top:.7vw;font-size:1.6vw}
-#pocet{position:fixed;left:3.4vw;bottom:2.4vw;font-variant-numeric:tabular-nums}
-#n{font-size:9vw;line-height:.85;display:block}
-#dole{position:fixed;right:3.4vw;bottom:3vw;display:flex;align-items:center;gap:2vw;font-size:max(15px,1.5vw)}
-#dole a{color:#fff;text-underline-offset:.25em}
-#spust{font:500 1em Barlow,sans-serif;padding:.7em 1.3em;border:0;background:#fff;color:#000;cursor:pointer}
-#spust:focus-visible,#dole a:focus-visible{outline:3px solid #e8391f;outline-offset:3px}
-body.tiche{cursor:none}
-body.tiche #dole{opacity:0}
-/* na výšku (niekto otvorí demo na mobile) */
-@media (max-aspect-ratio:1/1){html,body{font-size:17px}#text{left:20px;top:20px;width:52vw}h1{font-size:30px;margin-bottom:10px}#vstup{right:20px;top:20px;width:30vw}#vyzva{font-size:14px}#pocet{left:20px;bottom:20px}#n{font-size:64px}#dole{right:20px;bottom:24px;flex-direction:column-reverse;align-items:flex-end;gap:14px}}
-</style>
+<!-- Demo žije v repe AtoZ-Coder/unity-play, priečinok demo/. Táto adresa naň len presmeruje, aby bola jedna verzia. -->
+<script>
+var q = new URLSearchParams(location.search);
+try { var j = localStorage.getItem('festival-lang'); if (j && !q.has('lang')) q.set('lang', j); } catch (e) { /* jazyk si demo zistí samo */ }
+location.replace('https://atoz-coder.github.io/unity-play/demo/' + (q.toString() ? '?' + q : ''));
+</script>
+<style>body{background:#000;color:#fff;font:18px sans-serif;padding:24px}a{color:#fff}</style>
 </head>
-<body>
-<canvas id="c" aria-hidden="true"></canvas><div id="sito" aria-hidden="true"></div>
-<!-- Text vľavo hore je zatiaľ výplň, sem príde niečo iné. -->
-<div id="text" lang="la"><h1>Lorem ipsum dolor sit amet</h1><p>Consectetur adipiscing elit, sed do eiusmod tempor.</p></div>
-<div id="vstup" hidden><div id="qr" role="img"></div><p id="vyzva"></p></div>
-<div id="pocet"><span id="n">0</span><span id="kolko" role="status"></span></div>
-<div id="dole"><a id="spat" href="../"></a><button id="spust" type="button"></button></div>
-<script src="qrcode.js?v=e84be42f"></script>
-<script src="spojenie.js?v=fc1eec91"></script>
-<script src="zvuk.js?v=6d84fa8a"></script>
-<script src="platno.js?v=7505e846"></script>
-</body>
+<body><p><a href="https://atoz-coder.github.io/unity-play/demo/">UNITY demo</a></p></body>
 </html>
