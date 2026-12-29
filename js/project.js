@@ -14,6 +14,7 @@ export function createProjectPage(rig) {
   const root = document.getElementById('project');
   const more = root.querySelector('.pj-more');
   const demo = root.querySelector('.pj-demo'); // odkaz na živé demo, len pri práci, ktorá ho má
+  const sim = root.querySelector('.pj-sim'); // simulácia mobilov (za heslom)
   const qr = root.querySelector('.pj-qr'); // QR kód k demu v rohu, len na veľkej obrazovke
   const sheet = root.querySelector('.pj-sheet');
   const scroller = root.querySelector('.pj-scroll');
@@ -52,8 +53,8 @@ export function createProjectPage(rig) {
 
   function render(id) {
     const w = CONTENT.works[id];
-    demo.hidden = qr.hidden = !w?.demo;
-    if (w?.demo) { demo.href = demoLink(w); demo.textContent = t('demo'); qr.innerHTML = qrCard(); drawQr(qr); }
+    demo.hidden = sim.hidden = qr.hidden = !w?.demo;
+    if (w?.demo) { demo.href = demoLink(w); demo.textContent = t('demo'); sim.textContent = t('sim'); qr.innerHTML = qrCard(); drawQr(qr); }
     if (id === 'about') return renderAbout();
     if (!w) return false;
     more.querySelector('span').textContent = t('more');

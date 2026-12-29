@@ -20,7 +20,7 @@ export const demoLink = (w) => `${w.demo}?s=${kod}`;
 let kniznica = null;
 const nacitaj = () => kniznica ??= new Promise((ok, zle) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = ok; s.onerror = () => { kniznica = null; zle(); }; document.head.append(s); });
 
-export const qrCard = () => `<div class="qr-card"><div class="qr-img" role="img" aria-label="${t('qrAlt')}"></div><div><strong>${t('qrTitle')}</strong><p>${t('qrText')}</p><a href="unity/simulacia/">${t('sim')}</a></div></div>`;
+export const qrCard = () => `<div class="qr-card"><div class="qr-img" role="img" aria-label="${t('qrAlt')}"></div><div><strong>${t('qrTitle')}</strong><p>${t('qrText')}</p></div></div>`;
 export function drawQr(root) {
   const el = root.querySelector('.qr-img'); if (!el) return;
   nacitaj().then(() => { const q = window.qrcode(0, 'M'); q.addData(MOBIL + kod); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 12, scalable: true }); }, () => { el.hidden = true; });
